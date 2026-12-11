@@ -1,0 +1,2491 @@
+<!doctype html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mayer Doa Bakery — মায়ের দোয়া বেকারি</title>
+  <meta name="description" content="Mayer Doa Bakery - বেকারি প্রোডাকশন, স্টক, খাতা ও অর্ডার ম্যানেজমেন্ট অ্যাপ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f5;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html.dark body {
+      background-color: #0b110e;
+      color: #eef4f0;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .font-data {
+      font-family: 'JetBrains Mono', 'Hind Siliguri', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .print-sheet-backdrop {
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .print-sheet {
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f4f7f5] dark:bg-[#0b110e] text-slate-900 dark:text-slate-100">
+  <div id="app"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var FIREBASE_RTDB_BASE = 'https://my-bakery-762ce-default-rtdb.firebaseio.com';
+      var RTDB_NAMESPACE = 'bakery_app';
+
+      var ROLE_LIST = [
+        { code: 'HAW', labelEn: 'Head Admin', labelBn: 'হেড এডমিন (HAW)', desc: 'সম্পূর্ণ সিস্টেম, ইউজার ও আইডি তৈরি/এডিট/ডিলিট, প্রোডাক্ট, স্টক, সেলস ও রিপোর্ট নিয়ন্ত্রণ' },
+        { code: 'OWN', labelEn: 'Owner', labelBn: 'মালিক (OWN)', desc: 'দৈনিক রিপোর্ট, লাভ-ক্ষতি, স্টক, সেলস, দাম ও কর্মচারী তদারকি' },
+        { code: 'MIS', labelEn: 'Manager', labelBn: 'ম্যানেজার (MIS)', desc: 'প্রোডাকশন, স্টক সমন্বয়, সেলস ডেলিভারি ও দৈনিক হিসাব পরিচালনা' },
+        { code: 'EMP', labelEn: 'Employee', labelBn: 'কর্মচারী (EMP)', desc: 'প্রোডাকশন এন্ট্রি ও কারখানার বর্তমান স্টক দেখা' },
+        { code: 'DLR', labelEn: 'Dealer', labelBn: 'ডিলার (DLR)', desc: 'খাতার সেলস / ডেলিভারি এন্ট্রি, নগদ জমা ও বাকি হিসাব পরিচালনা' },
+      ];
+
+      var DEFAULT_DRY_CATALOG = [
+        { id: 'dry_biscuit', category: 'dry', name: 'বিস্কুট', price: 10, sortOrder: 1 },
+        { id: 'dry_toast_cake', category: 'dry', name: 'টোস্ট কেক', price: 10, sortOrder: 2 },
+        { id: 'dry_cake', category: 'dry', name: 'ড্রাই কেক', price: 15, sortOrder: 3 },
+        { id: 'dry_big_cake', category: 'dry', name: 'বড় ড্রাই কেক', price: 20, sortOrder: 4 },
+        { id: 'dry_sada_biscuit', category: 'dry', name: 'সাদার বিস্কুট', price: 10, sortOrder: 5 },
+        { id: 'dry_big_biscuit_1', category: 'dry', name: 'বড় বিস্কুট-১', price: 15, sortOrder: 6 },
+        { id: 'dry_cream_roll', category: 'dry', name: 'ক্রীম রোল', price: 10, sortOrder: 7 },
+        { id: 'dry_cream', category: 'dry', name: 'ক্রীম', price: 10, sortOrder: 8 },
+        { id: 'dry_mini_cake', category: 'dry', name: 'মিনি কেক', price: 10, sortOrder: 9 },
+      ];
+
+      var DEFAULT_BON_CATALOG = [
+        { id: 'bon_ruti', category: 'bon', name: 'বন রুটি', price: 15, sortOrder: 1 },
+        { id: 'bon_pauruti', category: 'bon', name: 'পাউরুটি', price: 40, sortOrder: 2 },
+        { id: 'bon_regular', category: 'bon', name: 'বন', price: 10, sortOrder: 3 },
+        { id: 'bon_cake_bon', category: 'bon', name: 'কেক বন', price: 20, sortOrder: 4 },
+      ];
+
+      var BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      var BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+
+      function toBn(val) {
+        return String(val === undefined || val === null ? '' : val).replace(/\d/g, function (d) {
+          return BN_DIGITS[Number(d)] || d;
+        });
+      }
+
+      function normalizeDigits(raw) {
+        return String(raw || '').replace(/[০-৯]/g, function (ch) {
+          var idx = BN_DIGITS.indexOf(ch);
+          return idx >= 0 ? String(idx) : ch;
+        });
+      }
+
+      function parseNum(raw) {
+        var cleaned = normalizeDigits(raw).replace(/[^\d.-]/g, '');
+        if (!cleaned) return 0;
+        var n = Number(cleaned);
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      function formatTaka(n) {
+        var num = Number(n) || 0;
+        var rounded = Math.round(num);
+        var abs = Math.abs(rounded);
+        var formatted = abs.toLocaleString('en-IN');
+        return (rounded < 0 ? '-' : '') + toBn(formatted) + '৳';
+      }
+
+      function getTodayIso() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function shiftIsoDate(iso, delta) {
+        var parts = iso.split('-').map(Number);
+        var dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        dt.setDate(dt.getDate() + delta);
+        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      }
+
+      function formatFullDateBn(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+        var p = iso.split('-').map(Number);
+        return toBn(p[2]) + ' ' + (BN_MONTHS[p[1] - 1] || '') + ' ' + toBn(p[0]);
+      }
+
+      function formatShortDateBn(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+        var p = iso.split('-').map(Number);
+        return toBn(p[2]) + ' ' + (BN_MONTHS[p[1] - 1] || '').slice(0, 4);
+      }
+
+      function esc(str) {
+        return String(str === undefined || str === null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeKey(raw) {
+        return String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+      }
+
+      /* ==================== CRYPTO & AUTH HELPERS ==================== */
+      function randomHex(bytesLen) {
+        var arr = new Uint8Array(bytesLen);
+        crypto.getRandomValues(arr);
+        return Array.from(arr).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
+
+      async function sha256Hex(text) {
+        var data = new TextEncoder().encode(text);
+        var hashBuf = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
+
+      async function hashPasswordClient(password) {
+        var salt = randomHex(16);
+        var hex = await sha256Hex(salt + ':' + password);
+        return 'sha256:' + salt + ':' + hex;
+      }
+
+      async function verifyPasswordClient(password, storedHash) {
+        if (!storedHash || typeof storedHash !== 'string') return false;
+        if (storedHash.indexOf('sha256:') === 0) {
+          var parts = storedHash.split(':');
+          if (parts.length !== 3) return false;
+          var actualHex = await sha256Hex(parts[1] + ':' + password);
+          return actualHex === parts[2];
+        }
+        return false;
+      }
+
+      /* ==================== PHOTO COMPRESSION ==================== */
+      function compressPhotoFile(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onerror = function () { reject(new Error('ছবি পড়া যায়নি')); };
+          reader.onload = function () {
+            var img = new Image();
+            img.onerror = function () { reject(new Error('ছবি ফরম্যাট সঠিক নয়')); };
+            img.onload = function () {
+              var maxSide = 360;
+              var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+              var w = Math.max(1, Math.round(img.width * scale));
+              var h = Math.max(1, Math.round(img.height * scale));
+              var canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              var ctx = canvas.getContext('2d');
+              if (!ctx) { reject(new Error('Canvas পাওয়া যায়নি')); return; }
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.72));
+            };
+            img.src = String(reader.result || '');
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* ==================== FIREBASE RTDB DIRECT CLIENT ==================== */
+      async function rtdb(subPath, method, body) {
+        var clean = String(subPath || '').replace(/[^a-zA-Z0-9_/-]/g, '').replace(/^\/+|\/+$/g, '');
+        var url = FIREBASE_RTDB_BASE + '/' + RTDB_NAMESPACE + (clean ? '/' + clean : '') + '.json';
+        var opts = { method: method || 'GET' };
+        if (body !== undefined) {
+          opts.headers = { 'Content-Type': 'application/json' };
+          opts.body = JSON.stringify(body);
+        }
+        var res = await fetch(url, opts);
+        if (!res.ok) {
+          throw new Error('Firebase সংযোগ ত্রুটি (' + res.status + ')');
+        }
+        return await res.json();
+      }
+
+      /* ==================== APP STATE ==================== */
+      var state = {
+        darkMode: true,
+        bootstrapped: false,
+        firebaseConnected: true,
+        firebaseError: '',
+        needsFirstAdmin: false,
+        sessionUser: null,
+        authMode: 'login',
+        oauthPending: null,
+        showOAuthConfig: false,
+        oauthHelpMsg: '',
+        firebaseWebApiKey: localStorage.getItem('mdb_fb_apikey') || '',
+        firebaseAuthDomain: localStorage.getItem('mdb_fb_domain') || 'my-bakery-762ce.firebaseapp.com',
+
+        // Draft registration / profile photo
+        regPhotoUrl: '',
+        regForm: {
+          name: '', fatherName: '', phone: '', email: '', address: '',
+          dob: '', nidOrBirthCert: '', role: 'EMP', joinDate: getTodayIso(),
+        },
+
+        currentDate: getTodayIso(),
+        activeTab: 'report',
+
+        usersMap: {},
+        productsMap: {},
+        customersMap: {},
+        khata: {},
+        productionsMap: {},
+        salesMap: {},
+        dryCatalogMap: {},
+        bonCatalogMap: {},
+        dryOrdersMap: {},
+        bonOrdersMap: {},
+
+        // UI states
+        loading: false,
+        error: '',
+        toast: '',
+        toastTimer: null,
+        searchCustomer: '',
+        showAddCust: false,
+        showAddProdInProd: false,
+        showAddStockForm: false,
+        showAddUserForm: false,
+        userPhotoDraft: '',
+
+        // Modals
+        idCardUser: null,
+        orderModalCategory: null, // 'dry' | 'bon' | null
+        showAddOrderCatalog: false,
+        editingOrder: null,
+        orderDraft: {
+          date: getTodayIso(),
+          customerName: '',
+          customerPhone: '',
+          customerAddress: '',
+          note: '',
+          paidText: '',
+          qtyMap: {},
+          priceMap: {},
+        },
+        receiptData: null,
+        calcOpen: false,
+        calcExpr: '',
+        calcResult: '0',
+        priceOpen: false,
+        printOpen: false,
+        profileOpen: false,
+        profilePhotoDraft: '',
+        editModal: null, // { type: string, item: any }
+        confirmDelete: null, // { label: string, action: Function }
+      };
+
+      try {
+        var savedUserJson = sessionStorage.getItem('mdb_session_user');
+        if (savedUserJson) state.sessionUser = JSON.parse(savedUserJson);
+      } catch (e) {}
+
+      function showToast(msg) {
+        state.toast = msg;
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        render();
+        state.toastTimer = setTimeout(function () {
+          state.toast = '';
+          render();
+        }, 2400);
+      }
+
+      function setSessionUser(u) {
+        state.sessionUser = u;
+        if (u) {
+          sessionStorage.setItem('mdb_session_user', JSON.stringify(u));
+        } else {
+          sessionStorage.removeItem('mdb_session_user');
+        }
+      }
+
+      /* ==================== DATA SYNC ==================== */
+      async function loadBootstrap() {
+        try {
+          var usersMap = (await rtdb('users')) || {};
+          state.usersMap = usersMap;
+          var hasHaw = Object.values(usersMap).some(function (u) { return u && u.role === 'HAW' && u.active !== false; });
+          state.needsFirstAdmin = !hasHaw;
+          state.firebaseConnected = true;
+          state.firebaseError = '';
+          if (state.needsFirstAdmin) {
+            state.authMode = 'register';
+            state.regForm.role = 'HAW';
+          }
+          var webCfg = await rtdb('settings/web_oauth').catch(function () { return null; });
+          if (webCfg && webCfg.apiKey && !state.firebaseWebApiKey) {
+            state.firebaseWebApiKey = webCfg.apiKey;
+            state.firebaseAuthDomain = webCfg.authDomain || 'my-bakery-762ce.firebaseapp.com';
+          }
+        } catch (err) {
+          state.firebaseConnected = false;
+          state.firebaseError = err && err.message ? err.message : 'ডাটাবেজে সংযোগ করা যাচ্ছে না।';
+        }
+        state.bootstrapped = true;
+        render();
+      }
+
+      async function ensureCategoryCatalog(cat) {
+        var pathKey = cat + '_catalog';
+        var existing = await rtdb(pathKey);
+        if (existing && Object.keys(existing).length > 0) return existing;
+        var list = cat === 'dry' ? DEFAULT_DRY_CATALOG : DEFAULT_BON_CATALOG;
+        var now = new Date().toISOString();
+        var seeded = {};
+        list.forEach(function (item) {
+          seeded[item.id] = {
+            id: item.id,
+            category: item.category,
+            name: item.name,
+            price: item.price,
+            sortOrder: item.sortOrder,
+            createdAt: now,
+          };
+        });
+        await rtdb(pathKey, 'PUT', seeded);
+        return seeded;
+      }
+
+      async function loadAllData() {
+        if (!state.sessionUser) return;
+        state.loading = true;
+        render();
+        try {
+          var results = await Promise.all([
+            rtdb('users'),
+            rtdb('products'),
+            rtdb('customers'),
+            rtdb('khata'),
+            rtdb('productions'),
+            rtdb('sales'),
+            ensureCategoryCatalog('dry'),
+            ensureCategoryCatalog('bon'),
+            rtdb('dry_orders'),
+            rtdb('bon_orders'),
+          ]);
+          state.usersMap = results[0] || {};
+          state.productsMap = results[1] || {};
+          state.customersMap = results[2] || {};
+          state.khata = results[3] || {};
+          state.productionsMap = results[4] || {};
+          state.salesMap = results[5] || {};
+          state.dryCatalogMap = results[6] || {};
+          state.bonCatalogMap = results[7] || {};
+          state.dryOrdersMap = results[8] || {};
+          state.bonOrdersMap = results[9] || {};
+
+          if (state.sessionUser && state.usersMap[state.sessionUser.id]) {
+            var latestUser = Object.assign({}, state.usersMap[state.sessionUser.id], { id: state.sessionUser.id });
+            if (latestUser.active === false) {
+              setSessionUser(null);
+            } else {
+              setSessionUser(latestUser);
+            }
+          }
+          state.error = '';
+        } catch (err) {
+          state.error = err && err.message ? err.message : 'Firebase থেকে ডাটা আনা যায়নি';
+        }
+        state.loading = false;
+        render();
+      }
+
+      /* ==================== HELPERS FOR SORTED LISTS ==================== */
+      function getProductsList() {
+        return Object.values(state.productsMap || {}).filter(Boolean).sort(function (a, b) {
+          return (a.sortOrder || 99) - (b.sortOrder || 99) || String(a.name).localeCompare(String(b.name), 'bn');
+        });
+      }
+      function getCustomersList() {
+        return Object.values(state.customersMap || {}).filter(Boolean).sort(function (a, b) {
+          return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+        });
+      }
+      function getProductionsList() {
+        return Object.values(state.productionsMap || {}).filter(Boolean).sort(function (a, b) {
+          return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        });
+      }
+      function getCatalogList(cat) {
+        var map = cat === 'dry' ? state.dryCatalogMap : state.bonCatalogMap;
+        return Object.values(map || {}).filter(Boolean).sort(function (a, b) {
+          return (a.sortOrder || 99) - (b.sortOrder || 99) || String(a.name).localeCompare(String(b.name), 'bn');
+        });
+      }
+      function getOrdersList(cat) {
+        var map = cat === 'dry' ? state.dryOrdersMap : state.bonOrdersMap;
+        return Object.values(map || {}).filter(Boolean).sort(function (a, b) {
+          return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        });
+      }
+      function getUsersList() {
+        return Object.entries(state.usersMap || {}).map(function (kv) {
+          return Object.assign({}, kv[1], { id: kv[0] });
+        }).sort(function (a, b) {
+          return String(a.id).localeCompare(String(b.id));
+        });
+      }
+
+      function generateNextRoleId(role, usersMap) {
+        var regex = new RegExp('^' + role + '-(\\d+)$', 'i');
+        var maxNum = 0;
+        Object.keys(usersMap || {}).forEach(function (k) {
+          var m = k.match(regex);
+          if (m) maxNum = Math.max(maxNum, Number(m[1]) || 0);
+          var uid = usersMap[k] && usersMap[k].id;
+          if (uid) {
+            var m2 = uid.match(regex);
+            if (m2) maxNum = Math.max(maxNum, Number(m2[1]) || 0);
+          }
+        });
+        return role + '-' + String(maxNum + 1).padStart(3, '0');
+      }
+
+      function isTabAllowed(tab, role) {
+        if (tab === 'report' || tab === 'stock') return true;
+        if (tab === 'production') return role !== 'DLR';
+        if (tab === 'sales') return role !== 'EMP';
+        if (tab === 'users') return role === 'HAW' || role === 'OWN';
+        return false;
+      }
+
+      /* ==================== SAFE CALCULATOR PARSER ==================== */
+      function evalCalcSafe(raw) {
+        var cleaned = String(raw || '').replace(/\s+/g, '');
+        if (!cleaned) return '0';
+        if (!/^[0-9+\-*/.%()]+$/.test(cleaned)) return 'ত্রুটি';
+        var tokens = cleaned.match(/(\d+\.?\d*|\.\d+|[+\-*/()%])/g);
+        if (!tokens || tokens.join('') !== cleaned) return 'ত্রুটি';
+        var pos = 0;
+        function peek() { return tokens[pos]; }
+        function consume() { return tokens[pos++]; }
+        function parsePrimary() {
+          var tok = peek();
+          if (tok === '(') {
+            consume();
+            var val = parseExpr();
+            if (consume() !== ')') throw new Error('p');
+            return val;
+          }
+          if (tok === '+' || tok === '-') {
+            consume();
+            var v = parsePrimary();
+            return tok === '-' ? -v : v;
+          }
+          if (!tok || !/^\d*\.?\d+$/.test(tok)) throw new Error('n');
+          consume();
+          var num = Number(tok);
+          if (!Number.isFinite(num)) throw new Error('nan');
+          return num;
+        }
+        function parseTerm() {
+          var left = parsePrimary();
+          while (peek() === '*' || peek() === '/' || peek() === '%') {
+            var op = consume();
+            var right = parsePrimary();
+            if ((op === '/' || op === '%') && right === 0) throw new Error('z');
+            if (op === '*') left *= right;
+            else if (op === '/') left /= right;
+            else left %= right;
+          }
+          return left;
+        }
+        function parseExpr() {
+          var left = parseTerm();
+          while (peek() === '+' || peek() === '-') {
+            var op = consume();
+            var right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+        try {
+          var out = parseExpr();
+          if (pos !== tokens.length || !Number.isFinite(out)) return 'ত্রুটি';
+          return String(Math.round(out * 100) / 100);
+        } catch (e) {
+          return 'ত্রুটি';
+        }
+      }
+
+      /* ==================== FIREBASE WEB AUTH POPUP (GOOGLE / FACEBOOK) ==================== */
+      function loadScriptOnce(src) {
+        return new Promise(function (resolve, reject) {
+          if (document.querySelector('script[src="' + src + '"]')) { resolve(); return; }
+          var s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = function () { reject(new Error('স্ক্রিপ্ট লোড করা যায়নি: ' + src)); };
+          document.head.appendChild(s);
+        });
+      }
+
+      async function handleOAuthPopup(providerName) {
+        state.error = '';
+        state.oauthHelpMsg = '';
+        if (!state.firebaseWebApiKey) {
+          state.showOAuthConfig = true;
+          state.oauthHelpMsg = (providerName === 'google' ? 'Google' : 'Facebook') +
+            ' দিয়ে GitHub Pages-এ সরাসরি লগইন চালু করতে নিচে Firebase Web API Key দিন (Firebase Console -> Project Settings -> Web App)।';
+          render();
+          return;
+        }
+        try {
+          await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+          await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+          var appName = 'mdb_oauth_app';
+          var fbApp = window.firebase.apps.find(function (a) { return a.name === appName; });
+          if (!fbApp) {
+            fbApp = window.firebase.initializeApp({
+              apiKey: state.firebaseWebApiKey,
+              authDomain: state.firebaseAuthDomain || 'my-bakery-762ce.firebaseapp.com',
+              databaseURL: FIREBASE_RTDB_BASE,
+              projectId: 'my-bakery-762ce',
+            }, appName);
+          }
+          var auth = fbApp.auth();
+          var provider = providerName === 'google'
+            ? new window.firebase.auth.GoogleAuthProvider()
+            : new window.firebase.auth.FacebookAuthProvider();
+          if (providerName === 'google') {
+            provider.setCustomParameters({ prompt: 'select_account' });
+          }
+          var result = await auth.signInWithPopup(provider);
+          var fbUser = result.user;
+          if (!fbUser) throw new Error('প্রোফাইল পাওয়া যায়নি');
+
+          var usersMap = (await rtdb('users')) || {};
+          state.usersMap = usersMap;
+          var emailLower = String(fbUser.email || '').trim().toLowerCase();
+          var existingEntry = Object.entries(usersMap).find(function (kv) {
+            var u = kv[1];
+            if (!u) return false;
+            if (u.authProvider === providerName && u.oauthSubjectId === fbUser.uid) return true;
+            if (emailLower && u.email && String(u.email).toLowerCase() === emailLower) return true;
+            return false;
+          });
+
+          if (existingEntry) {
+            var uObj = Object.assign({}, existingEntry[1], { id: existingEntry[0] });
+            if (uObj.active === false) {
+              state.error = 'এই অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে।';
+              render();
+              return;
+            }
+            setSessionUser(uObj);
+            state.activeTab = uObj.role === 'EMP' ? 'production' : uObj.role === 'DLR' ? 'sales' : 'report';
+            await loadAllData();
+          } else {
+            state.oauthPending = {
+              provider: providerName,
+              providerId: fbUser.uid,
+              name: fbUser.displayName || '',
+              email: emailLower,
+              photoUrl: fbUser.photoURL || '',
+            };
+            state.regForm.name = fbUser.displayName || '';
+            state.regForm.email = emailLower;
+            state.regPhotoUrl = fbUser.photoURL || '';
+            state.regForm.role = state.needsFirstAdmin ? 'HAW' : 'EMP';
+            state.authMode = 'oauth_complete';
+            render();
+          }
+        } catch (err) {
+          state.error = err && err.message ? err.message : 'Google / Facebook লগইন সম্পন্ন করা যায়নি।';
+          render();
+        }
+      }
+
+      /* ==================== KHATA & REPORT CALCULATIONS ==================== */
+      function getKhataSheet(dateIso) {
+        return (state.khata && state.khata[dateIso]) || { prices: {}, entries: {} };
+      }
+
+      function getSheetPrice(sheet, prod) {
+        if (sheet && sheet.prices && sheet.prices[prod.id] !== undefined) {
+          return Number(sheet.prices[prod.id]) || 0;
+        }
+        return Number(prod.price) || 0;
+      }
+
+      function getCustomerOverallDue(cust, products) {
+        var totalBill = Number(cust.openingDue) || 0;
+        var totalJoma = 0;
+        Object.keys(state.khata || {}).forEach(function (dateKey) {
+          var s = state.khata[dateKey];
+          var e = s && s.entries && s.entries[cust.id];
+          if (!e) return;
+          products.forEach(function (p) {
+            var q = Number(e.qty && e.qty[p.id]) || 0;
+            var pr = s.prices && s.prices[p.id] !== undefined ? Number(s.prices[p.id]) : Number(p.price) || 0;
+            totalBill += q * pr;
+          });
+          totalJoma += Number(e.joma) || 0;
+        });
+        return totalBill - totalJoma;
+      }
+
+      /* ==================== RENDERERS ==================== */
+      function renderAuthScreen() {
+        var isFirst = state.needsFirstAdmin;
+        var mode = state.oauthPending ? 'oauth_complete' : isFirst ? 'register' : state.authMode;
+        var leftRolesHtml = ROLE_LIST.map(function (r) {
+          return '<div class="py-2.5 flex items-start justify-between gap-3">' +
+            '<div>' +
+            '<div class="text-sm font-semibold text-slate-900 dark:text-slate-100">' + esc(r.labelBn) + '</div>' +
+            '<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">' + esc(r.desc) + '</div>' +
+            '</div>' +
+            '<span class="text-xs font-data font-bold text-blue-400 shrink-0">' + r.code + '-001</span>' +
+            '</div>';
+        }).join('');
+
+        var topOAuthHtml = mode !== 'oauth_complete' ? (
+          '<div class="space-y-3 mb-5">' +
+            '<div class="text-xs font-bold text-slate-500 dark:text-slate-400">সরাসরি লগইন / একাউন্ট খুলুন</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+              '<button type="button" data-action="oauth-google" ' + (!state.firebaseConnected ? 'disabled' : '') + ' class="py-3.5 px-4 rounded-xl border border-slate-200 dark:border-[#2a3f33] bg-white dark:bg-[#0e1712] hover:border-blue-500 text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-sm disabled:opacity-50">' +
+                '<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>' +
+                '<span>Google / Gmail দিয়ে লগইন</span>' +
+              '</button>' +
+              '<button type="button" data-action="oauth-facebook" ' + (!state.firebaseConnected ? 'disabled' : '') + ' class="py-3.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-sm disabled:opacity-50">' +
+                '<svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>' +
+                '<span>Facebook দিয়ে লগইন</span>' +
+              '</button>' +
+            '</div>' +
+            (state.showOAuthConfig ? (
+              '<form data-action="save-web-oauth" class="rounded-xl border border-blue-500/40 bg-blue-950/30 p-3.5 space-y-2 text-xs">' +
+                '<div class="font-bold text-blue-400">' + esc(state.oauthHelpMsg) + '</div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                  '<input name="apiKey" type="text" required value="' + esc(state.firebaseWebApiKey) + '" placeholder="Firebase Web API Key (AIza...)" class="px-3 py-2 rounded-lg border border-[#263a2f] bg-[#0e1712] text-white font-data outline-none" />' +
+                  '<input name="authDomain" type="text" required value="' + esc(state.firebaseAuthDomain) + '" placeholder="my-bakery-762ce.firebaseapp.com" class="px-3 py-2 rounded-lg border border-[#263a2f] bg-[#0e1712] text-white font-data outline-none" />' +
+                '</div>' +
+                '<div class="text-[11px] text-slate-300">Firebase Console -> Authentication -> Sign-in method থেকে Google/Facebook চালু করুন এবং Authorized domains-এ আপনার GitHub Pages ডোমেইন যোগ করুন।</div>' +
+                '<div class="flex gap-2">' +
+                  '<button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold cursor-pointer">সেভ করুন</button>' +
+                  '<button type="button" data-action="close-oauth-config" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 cursor-pointer">বন্ধ</button>' +
+                '</div>' +
+              '</form>'
+            ) : '') +
+            '<div class="relative pt-2"><div class="border-t border-slate-200 dark:border-[#22342a]"></div>' +
+              '<span class="absolute left-1/2 -translate-x-1/2 top-0 bg-white dark:bg-[#121c17] px-3 text-xs text-slate-400">অথবা আইডি দিয়ে লগইন / রেজিস্টার</span>' +
+            '</div>' +
+          '</div>'
+        ) : '';
+
+        var modeTabsHtml = (mode !== 'oauth_complete' && !isFirst) ? (
+          '<div class="inline-flex self-start p-1 rounded-xl bg-slate-100 dark:bg-[#192720] border border-slate-200 dark:border-[#253a2f] mb-4">' +
+            '<button type="button" data-action="auth-tab" data-tab="login" class="px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ' + (mode === 'login' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300') + '">আইডি দিয়ে লগইন</button>' +
+            '<button type="button" data-action="auth-tab" data-tab="register" class="px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ' + (mode === 'register' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300') + '">নতুন আইডি খুলুন</button>' +
+          '</div>'
+        ) : '';
+
+        var roleOptionsHtml = isFirst
+          ? '<option value="HAW">হেড এডমিন (HAW)</option>'
+          : ROLE_LIST.filter(function (r) { return r.code !== 'HAW'; }).map(function (r) {
+              return '<option value="' + r.code + '" ' + (state.regForm.role === r.code ? 'selected' : '') + '>' + esc(r.labelBn) + '</option>';
+            }).join('');
+
+        var bodyFormHtml = mode === 'login' ? (
+          '<form data-action="login" class="space-y-4">' +
+            '<div>' +
+              '<h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">অ্যাকাউন্টে প্রবেশ করুন</h2>' +
+              '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">আপনার আইডি (যেমন: HAW-001) ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">আইডি (যেমন: HAW-001) *</label>' +
+              '<input name="userId" type="text" required placeholder="যেমন: HAW-001 বা EMP-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data font-bold uppercase outline-none focus:border-blue-500" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">পাসওয়ার্ড *</label>' +
+              '<input name="password" type="password" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none focus:border-blue-500" />' +
+            '</div>' +
+            '<button type="submit" ' + (!state.firebaseConnected ? 'disabled' : '') + ' class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-sm cursor-pointer">আইডি দিয়ে লগইন</button>' +
+          '</form>'
+        ) : (
+          '<form data-action="' + (mode === 'oauth_complete' ? 'complete-oauth' : 'register') + '" class="space-y-3.5">' +
+            (isFirst ? '<div class="text-xs font-bold text-amber-400">প্রথমবার সেটআপ · অটো আইডি: HAW-001</div>' : '') +
+            '<div class="flex flex-wrap items-center gap-3 pb-2 border-b border-slate-100 dark:border-[#1e2e25]">' +
+              (state.regPhotoUrl
+                ? '<img src="' + esc(state.regPhotoUrl) + '" alt="Photo" class="w-14 h-14 rounded-xl object-cover border border-blue-500" />'
+                : '<div class="w-14 h-14 rounded-xl bg-slate-100 dark:bg-[#1a2921] flex items-center justify-center text-xs text-slate-400">ছবি</div>') +
+              '<div class="space-y-1">' +
+                '<div class="text-xs font-bold text-slate-300">প্রোফাইল ছবি</div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                  '<label class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer">ছবি আপলোড<input type="file" accept="image/*" data-photo-target="reg" class="hidden" /></label>' +
+                  '<label class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-[#1a2921] text-xs font-bold cursor-pointer">ছবি তুলুন<input type="file" accept="image/*" capture="user" data-photo-target="reg" class="hidden" /></label>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">পুরা নাম *</label><input name="name" type="text" required value="' + esc(state.regForm.name) + '" placeholder="যেমন: মো: শামীম" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">বাবার নাম *</label><input name="fatherName" type="text" required value="' + esc(state.regForm.fatherName) + '" placeholder="বাবার নাম লিখুন" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">মোবাইল নাম্বার *</label><input name="phone" type="tel" required value="' + esc(state.regForm.phone) + '" placeholder="017xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">ইমেইল / Gmail</label><input name="email" type="email" value="' + esc(state.regForm.email) + '" placeholder="example@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+              '<div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-400 mb-1">ঠিকানা / দোকানের নাম ও ঠিকানা *</label><input name="address" type="text" required value="' + esc(state.regForm.address) + '" placeholder="বাসার ঠিকানা বা দোকানের ঠিকানা" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">জন্ম তারিখ</label><input name="dob" type="date" value="' + esc(state.regForm.dob) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">NID / জন্ম নিবন্ধন নাম্বার</label><input name="nidOrBirthCert" type="text" value="' + esc(state.regForm.nidOrBirthCert) + '" placeholder="ঐচ্ছিক" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">রোল সিলেক্ট করুন *</label><select name="role" ' + (isFirst ? 'disabled' : '') + ' class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-bold outline-none">' + roleOptionsHtml + '</select></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">জয়েন করার তারিখ *</label><input name="joinDate" type="date" required value="' + esc(state.regForm.joinDate) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">পাসওয়ার্ড ' + (mode === 'oauth_complete' ? '(ঐচ্ছিক)' : '*') + '</label><input name="password" type="password" ' + (mode !== 'oauth_complete' ? 'required minlength="4"' : '') + ' placeholder="কমপক্ষে ৪ অক্ষর" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-400 mb-1">পাসওয়ার্ড আবার লিখো ' + (mode === 'oauth_complete' ? '(ঐচ্ছিক)' : '*') + '</label><input name="confirmPassword" type="password" ' + (mode !== 'oauth_complete' ? 'required minlength="4"' : '') + ' placeholder="পুনরায় লিখুন" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+            '</div>' +
+            '<div class="flex gap-2">' +
+              (mode === 'oauth_complete' ? '<button type="button" data-action="cancel-oauth-complete" class="px-4 py-3 rounded-xl border border-slate-600 text-xs font-bold cursor-pointer">বাতিল</button>' : '') +
+              '<button type="submit" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer">অ্যাকাউন্ট তৈরি করুন (আইডি অটো হবে)</button>' +
+            '</div>' +
+          '</form>'
+        );
+
+        return '<div class="min-h-screen flex items-center justify-center p-4 sm:p-6">' +
+          '<div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
+            '<div class="lg:col-span-5 bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-6 flex flex-col justify-between">' +
+              '<div>' +
+                '<div class="flex items-center gap-3 mb-4">' +
+                  '<div class="w-11 h-11 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500 font-bold text-lg">MD</div>' +
+                  '<div><h1 class="text-xl sm:text-2xl font-bold">Mayer Doa Bakery</h1><p class="text-xs text-slate-500 dark:text-slate-400">মায়ের দোয়া বেকারি · অটো আইডি ও খাতা ম্যানেজমেন্ট</p></div>' +
+                '</div>' +
+                '<div class="mb-4 text-xs text-slate-400 font-data break-all">Firebase: ' + FIREBASE_RTDB_BASE + '</div>' +
+                (!state.firebaseConnected ? '<div class="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300">' + esc(state.firebaseError) + ' <button type="button" data-action="retry-boot" class="underline font-bold cursor-pointer">আবার চেষ্টা করুন</button></div>' : '') +
+                '<h2 class="text-sm font-bold mb-2">৫টি রোল ও অটো আইডি নিয়ম</h2>' +
+                '<div class="divide-y divide-slate-100 dark:divide-[#1e2e25]">' + leftRolesHtml + '</div>' +
+              '</div>' +
+              '<div class="mt-6 pt-4 border-t border-slate-100 dark:border-[#1e2e25] text-xs text-slate-400">সব ডাটা সরাসরি Firebase Realtime Database-এ সেভ হয়।</div>' +
+            '</div>' +
+            '<div class="lg:col-span-7 bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-6 flex flex-col justify-center">' +
+              topOAuthHtml +
+              modeTabsHtml +
+              (state.error ? '<div class="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-400">' + esc(state.error) + '</div>' : '') +
+              bodyFormHtml +
+            '</div>' +
+          '</div>' +
+          renderIdCardModal() +
+        '</div>';
+      }
+
+      function renderIdCardModal() {
+        var u = state.idCardUser;
+        if (!u) return '';
+        var roleMeta = ROLE_LIST.find(function (r) { return r.code === u.role; });
+        return '<div class="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4 print-sheet-backdrop">' +
+          '<div class="bg-white dark:bg-[#121c17] border-2 border-blue-500/60 rounded-2xl w-full max-w-md p-6 shadow-2xl text-center print-sheet">' +
+            '<div class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-1">Mayer Doa Bakery</div>' +
+            '<h3 class="text-lg font-bold mb-4">আপনার অ্যাকাউন্ট ও আইডি তৈরি হয়েছে</h3>' +
+            (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="' + esc(u.name) + '" class="w-20 h-20 rounded-2xl object-cover mx-auto mb-3 border-2 border-blue-500" />' : '') +
+            '<div class="rounded-2xl bg-blue-600/15 border border-blue-500/40 py-4 px-5 mb-4">' +
+              '<div class="text-xs text-slate-400 mb-1">স্ক্রিনশট দিয়ে রেখে দিন</div>' +
+              '<div class="text-2xl sm:text-3xl font-extrabold font-data text-blue-400">তোমার আইডি: ' + esc(u.id) + '</div>' +
+            '</div>' +
+            '<div class="text-left text-xs space-y-1.5 bg-slate-100 dark:bg-[#0e1712] rounded-xl p-3.5 mb-5 border border-slate-200 dark:border-[#22342a]">' +
+              '<div>নাম: <strong>' + esc(u.name) + '</strong></div>' +
+              '<div>রোল: <strong class="text-blue-400">' + esc(roleMeta ? roleMeta.labelBn : u.role) + '</strong></div>' +
+              '<div>মোবাইল: <span class="font-data">' + esc(u.phone || '—') + '</span></div>' +
+              '<div>জয়েন তারিখ: <span class="font-data">' + esc(u.joinDate) + '</span></div>' +
+            '</div>' +
+            '<div class="flex gap-2.5 no-print">' +
+              '<button type="button" data-action="window-print" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#263a2f] text-xs font-bold cursor-pointer">প্রিন্ট / সেভ</button>' +
+              '<button type="button" data-action="idcard-continue" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">ড্যাশবোর্ডে প্রবেশ করুন</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      /* ==================== TAB PANELS ==================== */
+      function renderDailyReport(products, customers, productions, sales) {
+        var date = state.currentDate;
+        function computeKhataForDate(iso) {
+          var s = getKhataSheet(iso);
+          var bill = 0;
+          var joma = 0;
+          Object.values(s.entries || {}).forEach(function (e) {
+            if (!e) return;
+            products.forEach(function (p) {
+              bill += (Number(e.qty && e.qty[p.id]) || 0) * getSheetPrice(s, p);
+            });
+            joma += Number(e.joma) || 0;
+          });
+          return { bill: bill, joma: joma };
+        }
+
+        var dayProds = productions.filter(function (p) { return p.date === date; });
+        var daySales = sales.filter(function (s) { return s.date === date; });
+        var khToday = computeKhataForDate(date);
+
+        var totalPieces = dayProds.reduce(function (s, p) { return s + (Number(p.qty) || 0); }, 0);
+        var totalSales = khToday.bill + daySales.reduce(function (s, x) { return s + (Number(x.totalAmount) || 0); }, 0);
+        var totalPaid = khToday.joma + daySales.reduce(function (s, x) { return s + (Number(x.paidAmount) || 0); }, 0);
+        var totalDue = totalSales - totalPaid;
+        var totalStock = products.reduce(function (s, p) { return s + (Number(p.stock) || 0); }, 0);
+        var lowStocks = products.filter(function (p) { return (Number(p.stock) || 0) <= (Number(p.minStock) || 20); });
+
+        var last7 = [];
+        for (var i = -6; i <= 0; i++) {
+          var iso = shiftIsoDate(date, i);
+          var k = computeKhataForDate(iso);
+          var sSum = sales.filter(function (x) { return x.date === iso; }).reduce(function (sum, x) { return sum + (Number(x.totalAmount) || 0); }, 0);
+          last7.push({ iso: iso, dayNum: toBn(iso.split('-')[2]), sold: k.bill + sSum });
+        }
+        var maxSold = Math.max.apply(null, [1].concat(last7.map(function (d) { return d.sold; })));
+
+        var sheetToday = getKhataSheet(date);
+        var custRows = [];
+        customers.forEach(function (c) {
+          var e = sheetToday.entries && sheetToday.entries[c.id];
+          if (!e) return;
+          var lines = [];
+          var bill = 0;
+          products.forEach(function (p) {
+            var q = Number(e.qty && e.qty[p.id]) || 0;
+            if (q > 0) {
+              var pr = getSheetPrice(sheetToday, p);
+              var lt = Math.round(q * pr);
+              bill += lt;
+              lines.push({ name: p.name, qty: q, unitPrice: pr, lineTotal: lt });
+            }
+          });
+          var joma = Number(e.joma) || 0;
+          if (bill === 0 && joma === 0) return;
+          custRows.push({
+            customer: c,
+            itemsText: lines.map(function (l) { return l.name + ' × ' + toBn(l.qty); }).join(', ') || 'নগদ জমা',
+            bill: bill,
+            joma: joma,
+            baki: bill - joma,
+          });
+        });
+
+        var chartHtml = last7.map(function (d) {
+          var pct = Math.max(8, Math.round((d.sold / maxSold) * 100));
+          return '<div class="flex-1 flex flex-col items-center justify-end h-full">' +
+            '<span class="text-[11px] font-data tabular-nums text-slate-500 dark:text-slate-300 mb-1">' + (d.sold > 0 ? toBn(Math.round(d.sold)) : '০') + '</span>' +
+            '<div style="height:' + pct + '%" class="w-full max-w-[34px] rounded-t-lg ' + (d.sold > 0 ? 'bg-blue-600' : 'bg-slate-200 dark:bg-[#1d2d24]') + '"></div>' +
+            '<span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1.5">' + d.dayNum + '</span>' +
+            '</div>';
+        }).join('');
+
+        return '<div class="space-y-5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3 no-print">' +
+            '<div><h2 class="text-lg font-bold">ডেইলি রিপোর্ট — ' + formatFullDateBn(date) + '</h2>' +
+              '<p class="text-xs text-slate-500 dark:text-slate-400">লগইনকৃত ইউজার: ' + esc(state.sessionUser.name) + ' (' + esc(state.sessionUser.role) + ')</p></div>' +
+            '<button type="button" data-action="open-print" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">রিপোর্ট প্রিন্ট / PDF</button>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">' +
+            '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-4"><div class="text-xs text-slate-400 mb-1.5">আজকের মোট টাকা</div><div class="text-2xl font-bold font-data text-blue-500">' + formatTaka(totalSales) + '</div><div class="text-xs text-slate-400 mt-1">খাতা + ডেলিভারি</div></div>' +
+            '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-4"><div class="text-xs text-slate-400 mb-1.5">আজকের জমা</div><div class="text-2xl font-bold font-data text-emerald-500">' + formatTaka(totalPaid) + '</div><div class="text-xs text-slate-400 mt-1">মোট নগদ আদায়</div></div>' +
+            '<div class="rounded-2xl border p-4 ' + (totalDue > 0 ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/60' : 'bg-white dark:bg-[#121c17] border-slate-200 dark:border-[#22342a]') + '"><div class="text-xs text-slate-400 mb-1.5">আজকের বাকি</div><div class="text-2xl font-bold font-data ' + (totalDue > 0 ? 'text-red-500' : 'text-emerald-500') + '">' + formatTaka(totalDue) + '</div><div class="text-xs text-slate-400 mt-1">' + (totalDue > 0 ? 'বকেয়া রয়েছে' : 'সব ক্লিয়ার') + '</div></div>' +
+            '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-4"><div class="text-xs text-slate-400 mb-1.5">আজকের প্রোডাকশন</div><div class="text-2xl font-bold font-data text-amber-500">' + toBn(totalPieces) + ' পিস</div><div class="text-xs text-slate-400 mt-1">মোট স্টক ' + toBn(totalStock) + ' পিস</div></div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">' +
+            '<div class="lg:col-span-7 bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-5"><h3 class="text-sm font-bold mb-4">গত ৭ দিনের বিক্রি</h3><div class="h-44 flex items-end gap-2.5">' + chartHtml + '</div></div>' +
+            '<div class="lg:col-span-5 bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-5"><h3 class="text-sm font-bold mb-3">স্টক সতর্কতা (Low Stock)</h3>' +
+              (lowStocks.length === 0 ? '<p class="text-sm text-slate-400 py-8 text-center">সব পণ্যের পর্যাপ্ত স্টক রয়েছে।</p>' :
+                '<div class="divide-y divide-slate-100 dark:divide-[#1e2e25]">' + lowStocks.map(function (p) {
+                  return '<div class="py-2.5 flex items-center justify-between text-sm"><span class="font-semibold">' + esc(p.name) + '</span><span class="font-data font-bold text-amber-500">বাকি ' + toBn(p.stock) + ' ' + esc(p.unit) + '</span></div>';
+                }).join('') + '</div>') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl overflow-hidden">' +
+            '<div class="px-5 py-3.5 border-b border-slate-100 dark:border-[#1e2e25] flex items-center justify-between"><h3 class="text-sm font-bold">আজকের কাস্টমার খাতার সারসংক্ষেপ</h3><span class="text-xs text-slate-400">' + toBn(custRows.length) + ' জন কাস্টমার</span></div>' +
+            '<div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="border-b border-slate-200 dark:border-[#22342a] bg-slate-50 dark:bg-[#17241d] text-xs text-slate-500 dark:text-slate-300"><th class="py-2.5 px-4 text-left">কাস্টমার</th><th class="py-2.5 px-4 text-left">মালের বিবরণ</th><th class="py-2.5 px-4 text-right">মোট টাকা</th><th class="py-2.5 px-4 text-right">জমা</th><th class="py-2.5 px-4 text-right">বাকি</th><th class="py-2.5 px-4 text-right">রশিদ</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-[#1e2e25]">' +
+              (custRows.length === 0 ? '<tr><td colSpan="6" class="py-8 text-center text-slate-400">আজকে খাতায় এখনো কোনো এন্ট্রি দেওয়া হয়নি।</td></tr>' :
+                custRows.map(function (r) {
+                  return '<tr><td class="py-3 px-4 font-bold">' + esc(r.customer.name) + '</td><td class="py-3 px-4 text-xs text-slate-400">' + esc(r.itemsText) + '</td><td class="py-3 px-4 text-right font-data font-bold">' + formatTaka(r.bill) + '</td><td class="py-3 px-4 text-right font-data text-emerald-500 font-semibold">' + formatTaka(r.joma) + '</td><td class="py-3 px-4 text-right font-data font-bold ' + (r.baki > 0 ? 'text-red-500' : 'text-emerald-500') + '">' + formatTaka(r.baki) + '</td><td class="py-3 px-4 text-right"><button type="button" data-action="khata-receipt" data-id="' + esc(r.customer.id) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-400 text-xs font-bold cursor-pointer">রশিদ</button></td></tr>';
+                }).join('')) +
+            '</tbody></table></div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderProduction(products, productions) {
+        var dayList = productions.filter(function (p) { return p.date === state.currentDate; });
+        var showNew = state.showAddProdInProd || products.length === 0;
+
+        return '<div class="space-y-5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div><h2 class="text-base sm:text-lg font-bold">প্রোডাকশন (১০০% কাস্টম) — ' + formatFullDateBn(state.currentDate) + '</h2>' +
+              '<p class="text-xs text-slate-400">নিজের বানানো মালের নাম, দাম ও কত পিস বানিয়েছেন লিখুন — স্টক ও সেলসে অটো যুক্ত হবে</p></div>' +
+            '<button type="button" data-action="toggle-add-prod-in-prod" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">+ নতুন মাল যোগ করো</button>' +
+          '</div>' +
+
+          (showNew ? (
+            '<div class="bg-white dark:bg-[#121c17] border border-blue-500/50 rounded-2xl p-5">' +
+              '<div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">নতুন মাল তৈরি ও প্রোডাকশন এন্ট্রি</h3>' +
+                (products.length > 0 ? '<button type="button" data-action="toggle-add-prod-in-prod" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1b2a22] text-xs cursor-pointer">বন্ধ</button>' : '') +
+              '</div>' +
+              '<form data-action="add-custom-prod-entry" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">' +
+                '<div class="sm:col-span-4"><label class="block text-xs font-semibold text-slate-400 mb-1">মালের নাম *</label><input name="name" type="text" required placeholder="যেমন: বিস্কুট বা স্পেশাল কেক" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+                '<div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-400 mb-1">দাম (৳) *</label><input name="price" type="text" inputmode="numeric" required placeholder="১০" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data font-bold outline-none" /></div>' +
+                '<div class="sm:col-span-3"><label class="block text-xs font-semibold text-slate-400 mb-1">কত পিস বানাইছো</label><input name="pieces" type="text" inputmode="numeric" placeholder="যেমন: ২০০" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data font-bold outline-none" /></div>' +
+                '<div class="sm:col-span-3"><label class="block text-xs font-semibold text-slate-400 mb-1">ব্যাচ নোট</label><input name="batchNote" type="text" placeholder="সকালের ব্যাচ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+                '<div class="sm:col-span-12"><button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">+ মাল ও প্রোডাকশন সেভ করুন</button></div>' +
+              '</form>' +
+            '</div>'
+          ) : '') +
+
+          '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
+            '<div class="lg:col-span-5 space-y-4">' +
+              '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-5">' +
+                '<h3 class="text-base font-bold mb-3">আজকের প্রোডাকশন এন্ট্রি</h3>' +
+                (products.length === 0 ? '<p class="text-xs text-slate-400">উপরের "+ নতুন মাল যোগ করো" ফর্মে আপনার প্রথম মাল যোগ করুন।</p>' :
+                  '<form data-action="add-production" class="space-y-3.5">' +
+                    '<div><label class="block text-xs font-semibold text-slate-400 mb-1">আপনার মাল নির্বাচন করুন *</label><select name="productId" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-semibold outline-none">' +
+                      products.map(function (p) {
+                        return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + formatTaka(p.price) + ' (স্টক: ' + toBn(p.stock) + ')</option>';
+                      }).join('') +
+                    '</select></div>' +
+                    '<div><label class="block text-xs font-semibold text-slate-400 mb-1">আজকে কত পিস বানাইছো *</label><input name="qty" type="text" inputmode="numeric" required placeholder="যেমন: ১০০" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-base font-data font-bold outline-none" /></div>' +
+                    '<div><label class="block text-xs font-semibold text-slate-400 mb-1">ব্যাচ নোট</label><input name="batchNote" type="text" placeholder="যেমন: সকালের ওভেন ব্যাচ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" /></div>' +
+                    '<button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer">প্রোডাকশন সেভ করুন</button>' +
+                  '</form>') +
+              '</div>' +
+
+              (products.length > 0 ? (
+                '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl overflow-hidden">' +
+                  '<div class="px-4 py-3 border-b border-slate-100 dark:border-[#1e2e25] text-xs font-bold">আমার বানানো মালের লিস্ট (' + toBn(products.length) + 'টি)</div>' +
+                  '<div class="divide-y divide-slate-100 dark:divide-[#1e2e25] max-h-64 overflow-y-auto">' +
+                    products.map(function (p) {
+                      return '<div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">' +
+                        '<div><div class="font-bold">' + esc(p.name) + '</div><div class="text-slate-400 font-data">দাম: ' + formatTaka(p.price) + ' · স্টক: ' + toBn(p.stock) + '</div></div>' +
+                        '<div class="flex items-center gap-1">' +
+                          '<button type="button" data-action="edit-product" data-id="' + esc(p.id) + '" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-400 font-bold cursor-pointer">Edit</button>' +
+                          '<button type="button" data-action="delete-product" data-id="' + esc(p.id) + '" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-400 font-bold cursor-pointer">Delete</button>' +
+                        '</div></div>';
+                    }).join('') +
+                  '</div>' +
+                '</div>'
+              ) : '') +
+            '</div>' +
+
+            '<div class="lg:col-span-7 bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl overflow-hidden">' +
+              '<div class="px-5 py-3.5 border-b border-slate-100 dark:border-[#1e2e25] flex items-center justify-between"><h3 class="text-sm font-bold">প্রোডাকশন তালিকা — ' + formatFullDateBn(state.currentDate) + '</h3><span class="text-xs text-slate-400">' + toBn(dayList.length) + 'টি এন্ট্রি</span></div>' +
+              '<div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="border-b border-slate-200 dark:border-[#22342a] bg-slate-50 dark:bg-[#17241d] text-xs text-slate-500 dark:text-slate-300"><th class="py-2.5 px-4 text-left">মাল</th><th class="py-2.5 px-4 text-right">পরিমাণ</th><th class="py-2.5 px-4 text-left">নোট ও কারিগর</th><th class="py-2.5 px-4 text-right">অ্যাকশন</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-[#1e2e25]">' +
+                (dayList.length === 0 ? '<tr><td colSpan="4" class="py-10 text-center text-slate-400">আজকে এখনো কোনো প্রোডাকশন এন্ট্রি দেওয়া হয়নি।</td></tr>' :
+                  dayList.map(function (entry) {
+                    return '<tr><td class="py-3 px-4 font-bold">' + esc(entry.productName) + '</td><td class="py-3 px-4 text-right font-data font-bold text-emerald-500">+' + toBn(entry.qty) + ' পিস</td><td class="py-3 px-4 text-xs text-slate-400"><div>' + esc(entry.batchNote || '—') + '</div><div>' + esc(entry.createdByName) + ' (' + esc(entry.createdByRole) + ')</div></td><td class="py-3 px-4 text-right whitespace-nowrap"><button type="button" data-action="edit-production" data-id="' + esc(entry.id) + '" class="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer mr-1">Edit</button><button type="button" data-action="delete-production" data-id="' + esc(entry.id) + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold cursor-pointer">Delete</button></td></tr>';
+                  }).join('')) +
+              '</tbody></table></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderStock(products) {
+        var role = state.sessionUser.role;
+        var canManage = role === 'HAW' || role === 'OWN' || role === 'MIS' || role === 'EMP';
+        var showForm = state.showAddStockForm || products.length === 0;
+
+        return '<div class="space-y-5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div><h2 class="text-base sm:text-lg font-bold">স্টক ও নিজস্ব মালের তালিকা (' + toBn(products.length) + 'টি)</h2><p class="text-xs text-slate-400">নিজের মতো যেকোনো মাল যোগ, এডিট ও ডিলিট করুন</p></div>' +
+            (canManage ? '<button type="button" data-action="toggle-add-stock" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">+ নতুন মাল যোগ করো</button>' : '') +
+          '</div>' +
+
+          (canManage && showForm ? (
+            '<div class="bg-white dark:bg-[#121c17] border border-blue-500/40 rounded-2xl p-5">' +
+              '<h3 class="text-sm font-bold mb-3">নতুন মাল বানান (নাম, দাম ও স্টক লিখুন)</h3>' +
+              '<form data-action="add-product" class="grid grid-cols-1 sm:grid-cols-5 gap-3">' +
+                '<input name="name" type="text" required placeholder="মালের নাম *" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" />' +
+                '<input name="price" type="text" inputmode="numeric" required placeholder="দাম (৳) *" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data font-bold outline-none" />' +
+                '<input name="stock" type="text" inputmode="numeric" required placeholder="স্টক কত পিস *" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data font-bold outline-none" />' +
+                '<button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">সেভ করুন</button>' +
+              '</form>' +
+            '</div>'
+          ) : '') +
+
+          (products.length === 0 ? '<div class="rounded-2xl border border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17] p-10 text-center text-sm text-slate-400">এখনো কোনো মাল যোগ করা হয়নি।</div>' :
+            '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">' +
+              products.map(function (p) {
+                var isLow = (Number(p.stock) || 0) <= (Number(p.minStock) || 20);
+                return '<div class="rounded-2xl border p-4 flex flex-col justify-between gap-3 ' + (isLow ? 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/70' : 'bg-white dark:bg-[#121c17] border-slate-200 dark:border-[#22342a]') + '">' +
+                  '<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-bold">' + esc(p.name) + '</h3><div class="text-xs text-slate-400 mt-0.5">দাম: ' + formatTaka(p.price) + ' / ' + esc(p.unit || 'পিস') + '</div></div><span class="text-xs font-bold ' + (isLow ? 'text-amber-500' : 'text-emerald-500') + '">' + (isLow ? 'স্টক কম' : 'ঠিক আছে') + '</span></div>' +
+                  '<div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-[#1e2e25]"><div><span class="text-xs text-slate-400">বর্তমান স্টক: </span><span class="text-lg font-bold font-data text-blue-500">' + toBn(p.stock) + ' ' + esc(p.unit || 'পিস') + '</span></div>' +
+                  (canManage ? '<div class="flex gap-1.5"><button type="button" data-action="edit-product" data-id="' + esc(p.id) + '" class="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer">Edit</button><button type="button" data-action="delete-product" data-id="' + esc(p.id) + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold cursor-pointer">Delete</button></div>' : '') +
+                  '</div></div>';
+              }).join('') +
+            '</div>') +
+        '</div>';
+      }
+
+      function renderSalesKhata(products, customers) {
+        var sheet = getKhataSheet(state.currentDate);
+        var q = state.searchCustomer.trim().toLowerCase();
+        var filtered = customers.filter(function (c) {
+          return String(c.name).toLowerCase().indexOf(q) >= 0 || (c.phone && String(c.phone).indexOf(state.searchCustomer.trim()) >= 0);
+        });
+
+        var grandTotal = 0;
+        var grandJoma = 0;
+        var colSums = {};
+        products.forEach(function (p) { colSums[p.id] = 0; });
+
+        customers.forEach(function (c) {
+          var e = (sheet.entries && sheet.entries[c.id]) || { qty: {}, joma: 0 };
+          products.forEach(function (p) {
+            var count = Number(e.qty && e.qty[p.id]) || 0;
+            colSums[p.id] += count;
+            grandTotal += count * getSheetPrice(sheet, p);
+          });
+          grandJoma += Number(e.joma) || 0;
+        });
+
+        var headCols = products.map(function (p) {
+          return '<th class="sticky top-0 z-20 bg-slate-50 dark:bg-[#15221b] font-bold px-2.5 py-2.5 min-w-[88px] text-center border-b-2 border-r border-slate-200 dark:border-[#22342a] whitespace-nowrap"><div class="text-xs">' + esc(p.name) + '</div><div class="text-[11px] font-data text-blue-400 mt-0.5">' + toBn(getSheetPrice(sheet, p)) + '৳</div></th>';
+        }).join('');
+
+        var bodyRows = filtered.length === 0 ? (
+          '<tr><td colSpan="' + (products.length + 5) + '" class="py-10 text-center text-slate-400 text-sm">কোনো কাস্টমার পাওয়া যায়নি। উপরে "+ নতুন কাস্টমার" দিয়ে যোগ করুন।</td></tr>'
+        ) : filtered.map(function (c) {
+          var entry = (sheet.entries && sheet.entries[c.id]) || { qty: {}, joma: 0 };
+          var rowBill = products.reduce(function (s, p) {
+            return s + (Number(entry.qty && entry.qty[p.id]) || 0) * getSheetPrice(sheet, p);
+          }, 0);
+          var rowJoma = Number(entry.joma) || 0;
+          var rowBaki = rowBill - rowJoma;
+          var overallDue = getCustomerOverallDue(c, products);
+          var hasEntry = rowBill > 0 || rowJoma > 0;
+
+          var cells = products.map(function (p) {
+            var val = Number(entry.qty && entry.qty[p.id]) || 0;
+            return '<td class="px-2 py-2 border-b border-r border-slate-100 dark:border-[#1e2e25] text-center">' +
+              '<input type="text" inputmode="numeric" data-khata-qty="' + esc(c.id) + '" data-prod-id="' + esc(p.id) + '" value="' + (val > 0 ? val : '') + '" placeholder="০" class="w-16 sm:w-[70px] px-1.5 py-2 text-center rounded-lg border text-sm font-bold font-data outline-none ' + (val > 0 ? 'bg-emerald-950/50 border-emerald-600/70 text-emerald-200' : 'bg-[#0e1713] border-[#253a2f] text-slate-100') + '" />' +
+              '</td>';
+          }).join('');
+
+          return '<tr class="hover:bg-slate-50/60 dark:hover:bg-[#16221b]">' +
+            '<td class="sticky left-0 z-10 bg-white dark:bg-[#121c17] px-3.5 py-2.5 border-b border-r-2 border-slate-200 dark:border-[#263b30] text-left">' +
+              '<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold truncate max-w-[125px]">' + esc(c.name) + '</div><div class="text-[11px] font-medium ' + (overallDue > 0 ? 'text-red-400' : 'text-emerald-400') + '">' + (overallDue > 0 ? 'মোট বাকি ' + formatTaka(overallDue) : 'বাকি নেই') + '</div></div>' +
+              '<div class="flex items-center gap-1 shrink-0"><button type="button" data-action="edit-customer" data-id="' + esc(c.id) + '" class="px-1.5 py-0.5 rounded bg-blue-600/15 text-blue-400 text-[11px] font-bold cursor-pointer">Edit</button><button type="button" data-action="delete-customer" data-id="' + esc(c.id) + '" class="px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 text-[11px] font-bold cursor-pointer">Del</button></div></div>' +
+            '</td>' +
+            cells +
+            '<td class="px-3 py-2 border-b border-r border-slate-100 dark:border-[#1e2e25] text-right font-bold font-data whitespace-nowrap">' + formatTaka(rowBill) + '</td>' +
+            '<td class="px-2 py-2 border-b border-r border-slate-100 dark:border-[#1e2e25] text-center"><input type="text" inputmode="numeric" data-khata-joma="' + esc(c.id) + '" value="' + (rowJoma > 0 ? rowJoma : '') + '" placeholder="০" class="w-16 sm:w-[70px] px-1.5 py-2 text-center rounded-lg border border-blue-700/60 bg-blue-950/40 text-blue-200 text-sm font-bold font-data outline-none" /></td>' +
+            '<td class="px-3 py-2 border-b border-r border-slate-100 dark:border-[#1e2e25] text-right font-bold font-data whitespace-nowrap ' + (rowBaki > 0 ? 'text-red-400 bg-red-950/20' : 'text-emerald-400 bg-emerald-950/15') + '">' + formatTaka(rowBaki) + '</td>' +
+            '<td class="px-3 py-2 border-b border-slate-100 dark:border-[#1e2e25] text-right whitespace-nowrap"><div class="inline-flex items-center gap-1">' +
+              '<button type="button" data-action="khata-receipt" data-id="' + esc(c.id) + '" class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-400 text-xs font-bold cursor-pointer">রশিদ</button>' +
+              '<button type="button" data-action="edit-khata-row" data-id="' + esc(c.id) + '" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer">Edit</button>' +
+              (hasEntry ? '<button type="button" data-action="delete-khata-row" data-id="' + esc(c.id) + '" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold cursor-pointer">Delete</button>' : '') +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+
+        var footerRow = filtered.length > 0 ? (
+          '<tfoot><tr><td class="sticky bottom-0 left-0 z-30 bg-blue-700 text-white font-bold px-3.5 py-3">মোট হিসাব</td>' +
+            products.map(function (p) { return '<td class="sticky bottom-0 z-20 bg-blue-600 text-white font-bold font-data px-2 py-3 text-center text-xs border-r border-blue-500 whitespace-nowrap">' + toBn(colSums[p.id]) + ' পিস</td>'; }).join('') +
+            '<td class="sticky bottom-0 z-20 bg-blue-600 text-white font-bold font-data px-3 py-3 text-right border-r border-blue-500 whitespace-nowrap">' + formatTaka(grandTotal) + '</td>' +
+            '<td class="sticky bottom-0 z-20 bg-blue-600 text-white font-bold font-data px-2 py-3 text-center border-r border-blue-500 whitespace-nowrap">' + formatTaka(grandJoma) + '</td>' +
+            '<td class="sticky bottom-0 z-20 bg-blue-600 text-amber-200 font-bold font-data px-3 py-3 text-right border-r border-blue-500 whitespace-nowrap">' + formatTaka(grandTotal - grandJoma) + '</td>' +
+            '<td class="sticky bottom-0 z-20 bg-blue-600"></td></tr></tfoot>'
+        ) : '';
+
+        return '<div class="space-y-4">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div><h2 class="text-base sm:text-lg font-bold">সেলস ও ডেলিভারি খাতা — ' + formatFullDateBn(state.currentDate) + '</h2><p class="text-xs text-slate-400">পিসের সংখ্যা লিখলেই টাকা অটো যোগ হবে এবং Firebase-এ সেভ থাকবে</p></div>' +
+            '<div class="flex flex-wrap items-center gap-2.5">' +
+              '<input type="text" data-action="search-cust" value="' + esc(state.searchCustomer) + '" placeholder="কাস্টমার খুঁজুন..." class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#24372d] bg-white dark:bg-[#121c17] text-xs sm:text-sm outline-none" />' +
+              '<button type="button" data-action="toggle-add-cust" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">+ নতুন কাস্টমার</button>' +
+            '</div>' +
+          '</div>' +
+          (state.showAddCust ? (
+            '<form data-action="add-customer" class="bg-white dark:bg-[#121c17] border border-blue-500/40 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">' +
+              '<input name="name" type="text" required placeholder="কাস্টমারের নাম *" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" />' +
+              '<input name="phone" type="tel" placeholder="মোবাইল নাম্বার" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm font-data outline-none" />' +
+              '<input name="address" type="text" placeholder="দোকানের ঠিকানা" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#263a2f] bg-slate-50 dark:bg-[#0e1712] text-sm outline-none" />' +
+              '<button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">কাস্টমার সেভ করুন</button>' +
+            '</form>'
+          ) : '') +
+          '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl overflow-hidden">' +
+            '<div class="overflow-x-auto overflow-y-auto max-h-[60vh]">' +
+              '<table class="w-max min-w-full border-separate border-spacing-0 text-sm"><thead><tr>' +
+                '<th class="sticky top-0 left-0 z-30 bg-slate-100 dark:bg-[#17261f] font-bold px-3.5 py-3 min-w-[185px] text-left border-b-2 border-r-2 border-slate-200 dark:border-[#263b30]">কাস্টমার (Edit / Delete)</th>' +
+                headCols +
+                '<th class="sticky top-0 z-20 bg-slate-50 dark:bg-[#15221b] font-bold px-3 py-2.5 min-w-[88px] text-right border-b-2 border-r border-slate-200 dark:border-[#22342a]">মোট টাকা</th>' +
+                '<th class="sticky top-0 z-20 bg-slate-50 dark:bg-[#15221b] text-blue-400 font-bold px-2.5 py-2.5 min-w-[90px] text-center border-b-2 border-r border-slate-200 dark:border-[#22342a]">জমা</th>' +
+                '<th class="sticky top-0 z-20 bg-slate-50 dark:bg-[#15221b] text-red-400 font-bold px-3 py-2.5 min-w-[90px] text-right border-b-2 border-r border-slate-200 dark:border-[#22342a]">বাকি</th>' +
+                '<th class="sticky top-0 z-20 bg-slate-50 dark:bg-[#15221b] font-bold px-3 py-2.5 min-w-[165px] text-right border-b-2 border-slate-200 dark:border-[#22342a]">খাতা এন্ট্রি</th>' +
+              '</tr></thead><tbody>' + bodyRows + '</tbody>' + footerRow + '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderUsersPanel() {
+        var users = getUsersList();
+        var isHaw = state.sessionUser.role === 'HAW';
+        return '<div class="space-y-5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div><h2 class="text-base sm:text-lg font-bold">ইউজার, আইডি ও রোল ম্যানেজমেন্ট (' + toBn(users.length) + ' জন)</h2><p class="text-xs text-slate-400">আইডি ফরম্যাট: HAW-001, OWN-001, EMP-001, MIS-001, DLR-001</p></div>' +
+            (isHaw ? '<button type="button" data-action="toggle-add-user" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">+ নতুন ইউজার তৈরি</button>' : '') +
+          '</div>' +
+
+          (isHaw && state.showAddUserForm ? (
+            '<form data-action="admin-create-user" class="bg-white dark:bg-[#121c17] border border-blue-500/40 rounded-2xl p-5 space-y-3">' +
+              '<h3 class="text-sm font-bold">নতুন ইউজার ও অটো আইডি তৈরি করুন</h3>' +
+              '<div class="flex items-center gap-3">' +
+                (state.userPhotoDraft ? '<img src="' + esc(state.userPhotoDraft) + '" class="w-12 h-12 rounded-xl object-cover border border-blue-500" />' : '') +
+                '<label class="px-3 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer">ছবি আপলোড<input type="file" accept="image/*" data-photo-target="admin-user" class="hidden" /></label>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
+                '<input name="name" type="text" required placeholder="পুরা নাম *" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+                '<input name="fatherName" type="text" required placeholder="বাবার নাম *" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+                '<input name="phone" type="tel" required placeholder="মোবাইল নাম্বার *" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+                '<input name="email" type="email" placeholder="ইমেইল / Gmail" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+                '<input name="address" type="text" required placeholder="ঠিকানা *" class="sm:col-span-2 px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+                '<input name="dob" type="date" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+                '<input name="nidOrBirthCert" type="text" placeholder="NID / জন্ম নিবন্ধন" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+                '<select name="role" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-bold">' +
+                  ROLE_LIST.map(function (r) { return '<option value="' + r.code + '">' + esc(r.labelBn) + '</option>'; }).join('') +
+                '</select>' +
+                '<input name="joinDate" type="date" required value="' + getTodayIso() + '" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+                '<input name="password" type="password" required minlength="4" placeholder="পাসওয়ার্ড *" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+                '<input name="confirmPassword" type="password" required minlength="4" placeholder="পাসওয়ার্ড আবার *" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '</div>' +
+              '<button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">ইউজার ও আইডি তৈরি করুন</button>' +
+            '</form>'
+          ) : '') +
+
+          '<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">' +
+            users.map(function (u) {
+              return '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl p-4 flex flex-col justify-between gap-3">' +
+                '<div class="flex items-start justify-between gap-3">' +
+                  '<div class="flex items-center gap-3">' +
+                    (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" class="w-12 h-12 rounded-xl object-cover border border-blue-500/40" />' : '<div class="w-12 h-12 rounded-xl bg-blue-600/15 text-blue-400 flex items-center justify-center font-bold">' + esc(u.role) + '</div>') +
+                    '<div><div class="text-sm font-bold">' + esc(u.name) + '</div><div class="text-xs font-data font-bold text-blue-400">' + esc(u.id) + ' · ' + esc(u.role) + '</div><div class="text-xs text-slate-400">' + esc(u.phone || '') + '</div></div>' +
+                  '</div>' +
+                  '<span class="text-[11px] font-bold ' + (u.active !== false ? 'text-emerald-400' : 'text-red-400') + '">' + (u.active !== false ? 'সক্রিয়' : 'নিষ্ক্রিয়') + '</span>' +
+                '</div>' +
+                '<div class="text-xs text-slate-400 space-y-0.5 border-t border-slate-100 dark:border-[#1e2e25] pt-2">' +
+                  '<div>বাবা: ' + esc(u.fatherName || '—') + ' · ঠিকানা: ' + esc(u.address || '—') + '</div>' +
+                  '<div>জয়েন: ' + esc(u.joinDate || '—') + (u.nidOrBirthCert ? ' · NID: ' + esc(u.nidOrBirthCert) : '') + '</div>' +
+                '</div>' +
+                (isHaw ? '<div class="flex justify-end gap-1.5 pt-1"><button type="button" data-action="edit-user" data-id="' + esc(u.id) + '" class="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer">Edit</button>' +
+                  (u.id !== state.sessionUser.id ? '<button type="button" data-action="delete-user" data-id="' + esc(u.id) + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold cursor-pointer">Delete</button>' : '') +
+                '</div>' : '') +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }
+
+      /* ==================== MODALS ==================== */
+      function renderCategoryOrderModal() {
+        var cat = state.orderModalCategory;
+        if (!cat) return '';
+        var isDry = cat === 'dry';
+        var titleBn = isDry ? 'শুকনা মালের অর্ডার' : 'বন রুটির অর্ডার';
+        var addLabel = isDry ? '+ নতুন শুকনা মাল যোগ' : '+ নতুন বন মাল যোগ';
+        var catalog = getCatalogList(cat);
+        var orders = getOrdersList(cat);
+        var d = state.orderDraft;
+
+        var totalPieces = 0;
+        var totalAmount = 0;
+        var itemsHtml = catalog.map(function (item) {
+          var unitPrice = d.priceMap[item.id] !== undefined ? parseNum(d.priceMap[item.id]) : Number(item.price) || 0;
+          var q = Math.max(0, Math.round(parseNum(d.qtyMap[item.name] || '')));
+          var lineTotal = Math.round(q * unitPrice);
+          totalPieces += q;
+          totalAmount += lineTotal;
+          return '<div class="px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs sm:text-sm">' +
+            '<div class="flex items-center gap-2 min-w-[140px] flex-1"><span class="font-bold">' + esc(item.name) + '</span>' +
+              '<button type="button" data-action="edit-order-cat-item" data-cat="' + cat + '" data-id="' + esc(item.id) + '" class="px-1.5 py-0.5 rounded bg-blue-600/15 text-blue-400 text-[11px] font-bold cursor-pointer">Edit</button>' +
+              '<button type="button" data-action="delete-order-cat-item" data-cat="' + cat + '" data-id="' + esc(item.id) + '" class="px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 text-[11px] font-bold cursor-pointer">Del</button>' +
+            '</div>' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="text-[11px] text-slate-400">দাম</span>' +
+              '<input type="text" inputmode="numeric" data-order-price-id="' + esc(item.id) + '" value="' + esc(d.priceMap[item.id] !== undefined ? d.priceMap[item.id] : item.price) + '" class="w-16 px-1.5 py-1 text-center rounded-lg border border-[#263a2f] bg-[#0e1712] text-xs font-data font-bold text-blue-400 outline-none" />' +
+              '<span class="text-[11px] text-slate-400">পিস</span>' +
+              '<input type="text" inputmode="numeric" data-order-qty-name="' + esc(item.name) + '" value="' + esc(d.qtyMap[item.name] || '') + '" placeholder="০" class="w-20 px-2 py-1 text-center rounded-lg border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold outline-none" />' +
+              '<div class="w-20 text-right font-data font-bold text-emerald-500">' + formatTaka(lineTotal) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        var paid = Math.max(0, Math.round(parseNum(d.paidText)));
+        var due = totalAmount - paid;
+
+        return '<div class="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-4 no-print">' +
+          '<div class="bg-white dark:bg-[#121c17] border border-slate-200 dark:border-[#22342a] rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-5 shadow-2xl">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100 dark:border-[#1e2e25]">' +
+              '<div><h3 class="text-lg font-bold">' + titleBn + '</h3><p class="text-xs text-slate-400">' + (state.editingOrder ? 'অর্ডার এডিট মোড · ' : '') + 'আলাদা Firebase তালিকা ও আলাদা রশিদ</p></div>' +
+              '<div class="flex items-center gap-2">' +
+                '<button type="button" data-action="toggle-add-order-cat" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">' + addLabel + '</button>' +
+                '<button type="button" data-action="close-order-modal" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1b2a22] text-xs font-bold cursor-pointer">বন্ধ</button>' +
+              '</div>' +
+            '</div>' +
+
+            (state.showAddOrderCatalog ? (
+              '<form data-action="add-order-cat-item" class="mb-4 rounded-xl border border-blue-500/40 bg-blue-950/20 p-3.5 grid grid-cols-1 sm:grid-cols-4 gap-2">' +
+                '<input name="name" type="text" required placeholder="নতুন মালের নাম *" class="sm:col-span-2 px-3 py-2 rounded-lg border border-[#263a2f] bg-[#0e1712] text-sm outline-none" />' +
+                '<input name="price" type="text" inputmode="numeric" required placeholder="দাম (৳) *" class="px-3 py-2 rounded-lg border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold outline-none" />' +
+                '<button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer">যোগ করুন</button>' +
+              '</form>'
+            ) : '') +
+
+            '<form data-action="save-category-order" class="space-y-4">' +
+              '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">' +
+                '<div><label class="block text-[11px] font-semibold text-slate-400 mb-1">কাস্টমারের নাম *</label><input data-order-field="customerName" type="text" required value="' + esc(d.customerName) + '" placeholder="দোকান বা কাস্টমারের নাম" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm outline-none" /></div>' +
+                '<div><label class="block text-[11px] font-semibold text-slate-400 mb-1">ফোন নাম্বার</label><input data-order-field="customerPhone" type="tel" value="' + esc(d.customerPhone) + '" placeholder="017xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+                '<div><label class="block text-[11px] font-semibold text-slate-400 mb-1">ঠিকানা</label><input data-order-field="customerAddress" type="text" value="' + esc(d.customerAddress) + '" placeholder="বাজার / এলাকা" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm outline-none" /></div>' +
+                '<div><label class="block text-[11px] font-semibold text-slate-400 mb-1">তারিখ *</label><input data-order-field="date" type="date" required value="' + esc(d.date) + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data outline-none" /></div>' +
+              '</div>' +
+
+              '<div class="rounded-xl border border-[#22342a] overflow-hidden">' +
+                '<div class="px-3.5 py-2 bg-[#16231c] border-b border-[#22342a] text-xs font-bold flex justify-between"><span>' + (isDry ? 'শুকনা মালের তালিকা' : 'বন রুটির তালিকা') + '</span><span>পিস লিখলে অটো হিসাব হবে</span></div>' +
+                '<div class="divide-y divide-[#1e2e25] max-h-60 overflow-y-auto">' + itemsHtml + '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center bg-[#0e1712] border border-[#22342a] rounded-xl p-3.5">' +
+                '<div class="sm:col-span-4"><label class="block text-[11px] text-slate-400 mb-1">নোট</label><input data-order-field="note" type="text" value="' + esc(d.note) + '" placeholder="অর্ডার নোট" class="w-full px-3 py-2 rounded-lg border border-[#263a2f] bg-[#121c17] text-xs outline-none" /></div>' +
+                '<div class="sm:col-span-3"><label class="block text-[11px] text-blue-400 mb-1">জমা (৳)</label><input data-order-field="paidText" type="text" inputmode="numeric" value="' + esc(d.paidText) + '" placeholder="০" class="w-full px-3 py-2 rounded-lg border border-blue-500/50 bg-blue-950/20 text-blue-300 text-sm font-data font-bold outline-none" /></div>' +
+                '<div class="sm:col-span-5 flex justify-between text-xs"><div><div class="text-slate-400">মোট (' + toBn(totalPieces) + ' পিস)</div><div class="text-base font-bold font-data">' + formatTaka(totalAmount) + '</div></div><div><div class="text-slate-400">বাকি</div><div class="text-base font-bold font-data ' + (due > 0 ? 'text-red-400' : 'text-emerald-400') + '">' + formatTaka(due) + '</div></div></div>' +
+              '</div>' +
+
+              '<div class="flex gap-2">' +
+                (state.editingOrder ? '<button type="button" data-action="cancel-edit-order" class="px-4 py-2.5 rounded-xl border border-[#263a2f] text-xs font-bold cursor-pointer">এডিট বাতিল</button>' : '') +
+                '<button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">' + (state.editingOrder ? 'অর্ডার পরিবর্তন সেভ করুন' : titleBn + ' সেভ করুন') + '</button>' +
+              '</div>' +
+            '</form>' +
+
+            '<div class="mt-6 pt-4 border-t border-[#22342a] space-y-2.5">' +
+              '<div class="text-sm font-bold">সেভ করা ' + titleBn + ' (' + toBn(orders.length) + 'টি)</div>' +
+              (orders.length === 0 ? '<div class="rounded-xl border border-[#22342a] bg-[#0e1712] p-6 text-center text-xs text-slate-400">এখনো কোনো অর্ডার সেভ করা হয়নি।</div>' :
+                orders.map(function (ord) {
+                  return '<div class="rounded-xl border border-[#22342a] bg-[#0e1712] p-3.5 text-xs space-y-2">' +
+                    '<div class="flex flex-wrap items-start justify-between gap-2">' +
+                      '<div><div class="text-sm font-bold text-white">' + esc(ord.customerName) + '</div><div class="text-[11px] text-slate-400">' + formatFullDateBn(ord.date) + (ord.customerPhone ? ' · ' + esc(ord.customerPhone) : '') + (ord.customerAddress ? ' · ' + esc(ord.customerAddress) : '') + '</div></div>' +
+                      '<div class="flex flex-wrap gap-1.5">' +
+                        '<button type="button" data-action="order-receipt" data-cat="' + cat + '" data-id="' + esc(ord.id) + '" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">রশিদ ডাউনলোড / প্রিন্ট</button>' +
+                        '<button type="button" data-action="edit-order" data-cat="' + cat + '" data-id="' + esc(ord.id) + '" class="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 font-bold cursor-pointer">Edit</button>' +
+                        '<button type="button" data-action="delete-order" data-cat="' + cat + '" data-id="' + esc(ord.id) + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 font-bold cursor-pointer">Delete</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="text-slate-300">' + (ord.items || []).map(function (i) { return esc(i.name) + ' × ' + toBn(i.qty) + ' (' + formatTaka(i.lineTotal) + ')'; }).join(', ') + '</div>' +
+                    '<div class="flex flex-wrap gap-4 pt-1 border-t border-[#1e2e25] font-data font-bold"><span class="text-blue-400">মোট পিস: ' + toBn(ord.totalPieces) + '</span><span>মোট: ' + formatTaka(ord.totalAmount) + '</span><span class="text-emerald-400">জমা: ' + formatTaka(ord.paidAmount) + '</span><span class="' + (ord.dueAmount > 0 ? 'text-red-400' : 'text-emerald-400') + '">বাকি: ' + formatTaka(ord.dueAmount) + '</span></div>' +
+                  '</div>';
+                }).join('')) +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderReceiptModal() {
+        var r = state.receiptData;
+        if (!r) return '';
+        return '<div class="fixed inset-0 z-[70] bg-slate-950/80 flex items-center justify-center p-4 overflow-y-auto print-sheet-backdrop">' +
+          '<div class="bg-white text-slate-900 rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-2xl print-sheet">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-5 border-b border-slate-200 no-print">' +
+              '<div class="text-sm font-bold text-slate-700">রশিদ প্রিভিউ (প্রিন্ট / PDF)</div>' +
+              '<div class="flex gap-2">' +
+                '<button type="button" data-action="window-print" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">PDF ডাউনলোড / প্রিন্ট</button>' +
+                '<button type="button" data-action="close-receipt" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer">বন্ধ</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="space-y-5">' +
+              '<div class="text-center border-b-2 border-slate-800 pb-4">' +
+                '<h1 class="text-2xl font-extrabold">Mayer Doa Bakery</h1>' +
+                '<p class="text-xs text-slate-600">মায়ের দোয়া বেকারি · খাঁটি বেকারি পণ্য ও পাইকারি সরবরাহ</p>' +
+                '<div class="inline-block mt-2.5 px-4 py-1 rounded-lg border border-blue-600 bg-blue-50 text-blue-800 text-sm font-bold">' + esc(r.titleBn) + '</div>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl p-3.5">' +
+                '<div><div>কাস্টমারের নাম: <strong>' + esc(r.customerName) + '</strong></div><div>ফোন: <span class="font-data">' + esc(r.customerPhone || '—') + '</span></div><div>ঠিকানা: ' + esc(r.customerAddress || '—') + '</div></div>' +
+                '<div class="sm:text-right"><div>তারিখ: <strong>' + formatFullDateBn(r.date) + '</strong></div>' + (r.note ? '<div>নোট: ' + esc(r.note) + '</div>' : '') + '</div>' +
+              '</div>' +
+              '<table class="w-full border-collapse text-xs sm:text-sm"><thead><tr class="bg-slate-100"><th class="border border-slate-300 px-3 py-2 text-left">ক্রম</th><th class="border border-slate-300 px-3 py-2 text-left">মালের নাম</th><th class="border border-slate-300 px-3 py-2 text-center">পিস</th><th class="border border-slate-300 px-3 py-2 text-right">দাম</th><th class="border border-slate-300 px-3 py-2 text-right">মোট টাকা</th></tr></thead><tbody>' +
+                (r.items.length === 0 ? '<tr><td colSpan="5" class="border border-slate-300 px-3 py-6 text-center text-slate-500">নগদ জমা / কোনো মাল যুক্ত করা হয়নি</td></tr>' :
+                  r.items.map(function (it, i) {
+                    return '<tr><td class="border border-slate-300 px-3 py-2">' + toBn(i + 1) + '</td><td class="border border-slate-300 px-3 py-2 font-semibold">' + esc(it.name) + '</td><td class="border border-slate-300 px-3 py-2 text-center font-data font-bold">' + toBn(it.qty) + '</td><td class="border border-slate-300 px-3 py-2 text-right font-data">' + formatTaka(it.unitPrice) + '</td><td class="border border-slate-300 px-3 py-2 text-right font-data font-bold">' + formatTaka(it.lineTotal) + '</td></tr>';
+                  }).join('')) +
+              '</tbody></table>' +
+              '<div class="flex justify-end"><div class="w-full sm:w-64 border border-slate-300 rounded-xl overflow-hidden text-sm">' +
+                '<div class="flex justify-between px-3.5 py-2 border-b border-slate-200"><span>মোট টাকা</span><strong class="font-data">' + formatTaka(r.totalAmount) + '</strong></div>' +
+                '<div class="flex justify-between px-3.5 py-2 border-b border-slate-200 bg-emerald-50 text-emerald-800"><span>জমা</span><strong class="font-data">' + formatTaka(r.paidAmount) + '</strong></div>' +
+                '<div class="flex justify-between px-3.5 py-2.5 bg-slate-100"><strong>বাকি</strong><strong class="font-data ' + (r.dueAmount > 0 ? 'text-red-600' : 'text-emerald-700') + '">' + formatTaka(r.dueAmount) + '</strong></div>' +
+              '</div></div>' +
+              '<div class="pt-10 mt-6 flex items-end justify-between gap-6 text-xs font-bold">' +
+                '<div class="border-t border-slate-700 pt-1.5 px-6">ক্রেতার স্বাক্ষর</div>' +
+                '<div class="border-t border-slate-700 pt-1.5 px-6">বিক্রেতার স্বাক্ষর</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderCalculatorModal() {
+        if (!state.calcOpen) return '';
+        var keys = ['C', 'DEL', '/', '*', '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '=', '0', '00', '.'];
+        return '<div class="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 no-print">' +
+          '<div class="bg-white dark:bg-[#121c17] border border-[#22342a] rounded-2xl w-full max-w-xs p-5 shadow-xl">' +
+            '<div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#1e2e25]"><h3 class="text-base font-bold">ক্যালকুলেটর</h3><button type="button" data-action="close-calc" class="px-2 py-1 rounded-lg bg-[#1b2a22] text-xs cursor-pointer">বন্ধ</button></div>' +
+            '<div class="rounded-xl bg-[#0b110e] border border-[#22342a] p-3 text-right mb-3 font-data"><div class="text-xs text-slate-400 min-h-[18px] break-all">' + esc(state.calcExpr || '০') + '</div><div class="text-2xl font-bold text-blue-400 mt-1">' + toBn(state.calcResult) + '</div></div>' +
+            '<div class="grid grid-cols-4 gap-2">' + keys.map(function (k) {
+              var label = k === 'DEL' ? '⌫' : k === '*' ? '×' : k === '/' ? '÷' : toBn(k);
+              var cls = k === '=' ? 'bg-blue-600 text-white' : (k === 'C' || k === 'DEL') ? 'bg-red-500/15 text-red-400' : 'bg-[#17241d] text-white';
+              return '<button type="button" data-action="calc-key" data-key="' + esc(k) + '" class="py-3 rounded-xl font-bold text-sm font-data cursor-pointer ' + cls + '">' + label + '</button>';
+            }).join('') + '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderPriceModal(products) {
+        if (!state.priceOpen) return '';
+        return '<div class="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 no-print">' +
+          '<div class="bg-white dark:bg-[#121c17] border border-[#22342a] rounded-2xl w-full max-w-lg max-h-[88vh] overflow-y-auto p-5 shadow-xl">' +
+            '<div class="flex items-center justify-between pb-3 mb-3 border-b border-[#1e2e25]"><h3 class="text-base font-bold">মালের নাম ও দাম সেট করুন</h3><button type="button" data-action="close-price" class="px-2.5 py-1 rounded-lg bg-[#1b2a22] text-xs cursor-pointer">বন্ধ</button></div>' +
+            (products.length === 0 ? '<p class="text-xs text-slate-400 py-4 text-center">এখনো কোনো মাল নেই। নিচে যোগ করুন।</p>' :
+              '<div class="divide-y divide-[#1e2e25]">' + products.map(function (p) {
+                return '<form data-action="save-price-row" data-id="' + esc(p.id) + '" class="py-2.5 flex items-center justify-between gap-2">' +
+                  '<input name="name" type="text" required value="' + esc(p.name) + '" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[#263a2f] bg-[#0e1712] text-sm font-semibold outline-none" />' +
+                  '<input name="price" type="text" inputmode="numeric" required value="' + esc(p.price) + '" class="w-20 px-2 py-1.5 text-center rounded-lg border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold outline-none" />' +
+                  '<button type="submit" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer">সেভ</button>' +
+                  '<button type="button" data-action="delete-product" data-id="' + esc(p.id) + '" class="px-2 py-1.5 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold cursor-pointer">Del</button>' +
+                '</form>';
+              }).join('') + '</div>') +
+            '<form data-action="add-product" class="mt-4 pt-3 border-t border-[#22342a] grid grid-cols-1 sm:grid-cols-4 gap-2">' +
+              '<input name="name" type="text" required placeholder="নতুন মালের নাম *" class="sm:col-span-2 px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<input name="price" type="text" inputmode="numeric" required placeholder="দাম *" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold" />' +
+              '<button type="submit" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">+ যোগ</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderPrintReportModal(products, customers) {
+        if (!state.printOpen) return '';
+        var sheet = getKhataSheet(state.currentDate);
+        var grandTotal = 0;
+        var grandJoma = 0;
+        var rowsHtml = customers.map(function (c) {
+          var e = (sheet.entries && sheet.entries[c.id]) || { qty: {}, joma: 0 };
+          var bill = products.reduce(function (s, p) { return s + (Number(e.qty && e.qty[p.id]) || 0) * getSheetPrice(sheet, p); }, 0);
+          var joma = Number(e.joma) || 0;
+          grandTotal += bill;
+          grandJoma += joma;
+          return '<tr><td class="border border-slate-300 p-1.5 font-bold text-left">' + esc(c.name) + '</td>' +
+            products.map(function (p) { return '<td class="border border-slate-300 p-1.5 text-center">' + toBn((e.qty && e.qty[p.id]) || 0) + '</td>'; }).join('') +
+            '<td class="border border-slate-300 p-1.5 text-right font-bold">' + formatTaka(bill) + '</td><td class="border border-slate-300 p-1.5 text-right">' + formatTaka(joma) + '</td><td class="border border-slate-300 p-1.5 text-right font-bold text-red-600">' + formatTaka(bill - joma) + '</td></tr>';
+        }).join('');
+
+        return '<div class="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 print-sheet-backdrop">' +
+          '<div class="bg-white text-slate-900 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 shadow-xl print-sheet">' +
+            '<div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 no-print"><h3 class="text-lg font-bold">PDF / প্রিন্ট প্রিভিউ</h3><div class="flex gap-2"><button type="button" data-action="window-print" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">PDF সেভ / প্রিন্ট</button><button type="button" data-action="close-print" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer">বন্ধ</button></div></div>' +
+            '<div class="text-center mb-4"><h2 class="text-xl font-bold">Mayer Doa Bakery - মায়ের দোয়া বেকারি</h2><p class="text-xs text-slate-600 mt-1">দৈনিক হিসাব রিপোর্ট · ' + formatFullDateBn(state.currentDate) + '</p></div>' +
+            '<div class="overflow-x-auto"><table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-100"><th class="border border-slate-300 p-1.5 text-left">নাম</th>' +
+              products.map(function (p) { return '<th class="border border-slate-300 p-1.5 text-center">' + esc(p.name) + '<br/>(' + toBn(getSheetPrice(sheet, p)) + '৳)</th>'; }).join('') +
+              '<th class="border border-slate-300 p-1.5 text-right">মোট</th><th class="border border-slate-300 p-1.5 text-right">জমা</th><th class="border border-slate-300 p-1.5 text-right">বাকি</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+            '<div class="flex flex-wrap items-end justify-between gap-4 mt-6 text-xs font-bold"><div>মোট বিক্রি: ' + formatTaka(grandTotal) + ' · মোট জমা: ' + formatTaka(grandJoma) + ' · বাকি: ' + formatTaka(grandTotal - grandJoma) + '</div><div class="border-t border-slate-800 pt-1 px-4 mt-4">স্বাক্ষর (মালিক)</div></div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderProfileModal() {
+        if (!state.profileOpen || !state.sessionUser) return '';
+        var u = state.sessionUser;
+        var isHaw = u.role === 'HAW';
+        var photo = state.profilePhotoDraft || u.photoUrl || '';
+        return '<div class="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 no-print">' +
+          '<div class="bg-white dark:bg-[#121c17] border border-[#22342a] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 shadow-xl">' +
+            '<div class="flex items-center justify-between pb-3 mb-4 border-b border-[#1e2e25]">' +
+              '<div><h3 class="text-base font-bold">আমার প্রোফাইল</h3><p class="text-xs text-blue-400 font-data font-bold">আইডি: ' + esc(u.id) + ' · ' + esc(u.role) + '</p></div>' +
+              '<button type="button" data-action="close-profile" class="px-2.5 py-1 rounded-lg bg-[#1b2a22] text-xs cursor-pointer">বন্ধ</button>' +
+            '</div>' +
+            '<form data-action="save-profile" class="space-y-3">' +
+              '<div class="flex items-center gap-3">' +
+                (photo ? '<img src="' + esc(photo) + '" class="w-12 h-12 rounded-xl object-cover border border-blue-500" />' : '') +
+                '<label class="px-3 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 text-xs font-bold cursor-pointer">ছবি পরিবর্তন<input type="file" accept="image/*" data-photo-target="profile" class="hidden" /></label>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                '<div><label class="block text-xs text-slate-400 mb-1">পুরা নাম</label><input name="name" type="text" ' + (!isHaw ? 'disabled' : 'required') + ' value="' + esc(u.name) + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm disabled:opacity-70" /></div>' +
+                '<div><label class="block text-xs text-slate-400 mb-1">বাবার নাম</label><input name="fatherName" type="text" value="' + esc(u.fatherName || '') + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" /></div>' +
+                '<div><label class="block text-xs text-slate-400 mb-1">মোবাইল</label><input name="phone" type="tel" value="' + esc(u.phone || '') + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" /></div>' +
+                '<div><label class="block text-xs text-slate-400 mb-1">ইমেইল</label><input name="email" type="email" value="' + esc(u.email || '') + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" /></div>' +
+                '<div class="sm:col-span-2"><label class="block text-xs text-slate-400 mb-1">ঠিকানা</label><input name="address" type="text" value="' + esc(u.address || '') + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" /></div>' +
+                '<div><label class="block text-xs text-slate-400 mb-1">নতুন পাসওয়ার্ড (ঐচ্ছিক)</label><input name="newPassword" type="password" placeholder="কমপক্ষে ৪ অক্ষর" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" /></div>' +
+              '</div>' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">প্রোফাইল সেভ করুন</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderGenericEditModal(products) {
+        var em = state.editModal;
+        if (!em) return '';
+        var inner = '';
+        if (em.type === 'product') {
+          var p = em.item;
+          inner = '<h3 class="text-base font-bold mb-3">মালের তথ্য এডিট করুন</h3>' +
+            '<form data-action="submit-edit-modal" class="space-y-3">' +
+              '<input name="name" type="text" required value="' + esc(p.name) + '" placeholder="মালের নাম" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<div class="grid grid-cols-3 gap-2">' +
+                '<div><label class="block text-[11px] text-slate-400">দাম</label><input name="price" type="text" inputmode="numeric" required value="' + esc(p.price) + '" class="w-full px-2.5 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold" /></div>' +
+                '<div><label class="block text-[11px] text-slate-400">স্টক</label><input name="stock" type="text" inputmode="numeric" required value="' + esc(p.stock) + '" class="w-full px-2.5 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold" /></div>' +
+                '<div><label class="block text-[11px] text-slate-400">সীমা</label><input name="minStock" type="text" inputmode="numeric" value="' + esc(p.minStock || 20) + '" class="w-full px-2.5 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold" /></div>' +
+              '</div>' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">পরিবর্তন সেভ করুন</button>' +
+            '</form>';
+        } else if (em.type === 'production') {
+          var pr = em.item;
+          inner = '<h3 class="text-base font-bold mb-3">প্রোডাকশন এন্ট্রি এডিট করুন</h3>' +
+            '<form data-action="submit-edit-modal" class="space-y-3">' +
+              '<select name="productId" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-semibold">' +
+                products.map(function (x) { return '<option value="' + esc(x.id) + '" ' + (x.id === pr.productId ? 'selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') +
+              '</select>' +
+              '<div class="grid grid-cols-2 gap-2"><input name="qty" type="text" inputmode="numeric" required value="' + esc(pr.qty) + '" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold" /><input name="date" type="date" required value="' + esc(pr.date) + '" class="px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" /></div>' +
+              '<input name="batchNote" type="text" value="' + esc(pr.batchNote || '') + '" placeholder="ব্যাচ নোট" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">পরিবর্তন সেভ করুন</button>' +
+            '</form>';
+        } else if (em.type === 'customer') {
+          var c = em.item;
+          inner = '<h3 class="text-base font-bold mb-3">কাস্টমারের তথ্য এডিট করুন</h3>' +
+            '<form data-action="submit-edit-modal" class="space-y-3">' +
+              '<input name="name" type="text" required value="' + esc(c.name) + '" placeholder="নাম *" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<input name="phone" type="tel" value="' + esc(c.phone || '') + '" placeholder="মোবাইল" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+              '<input name="address" type="text" value="' + esc(c.address || '') + '" placeholder="ঠিকানা" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">সেভ করুন</button>' +
+            '</form>';
+        } else if (em.type === 'khataRow') {
+          var kc = em.item.customer;
+          var ke = em.item.entry;
+          inner = '<h3 class="text-base font-bold mb-3">' + esc(kc.name) + ' — খাতা এডিট</h3>' +
+            '<form data-action="submit-edit-modal" class="space-y-2.5">' +
+              products.map(function (xp) {
+                return '<div class="flex items-center justify-between gap-2 text-sm"><span>' + esc(xp.name) + '</span><input name="qty_' + esc(xp.id) + '" type="text" inputmode="numeric" value="' + esc((ke.qty && ke.qty[xp.id]) || '') + '" placeholder="০" class="w-24 px-2 py-1.5 text-center rounded-lg border border-[#263a2f] bg-[#0e1712] font-data font-bold" /></div>';
+              }).join('') +
+              '<div class="flex items-center justify-between gap-2 pt-2 border-t border-[#22342a]"><span class="text-sm font-bold text-blue-400">জমা (৳)</span><input name="joma" type="text" inputmode="numeric" value="' + esc(ke.joma || '') + '" placeholder="০" class="w-28 px-2 py-1.5 text-center rounded-lg border border-blue-500/50 bg-blue-950/30 font-data font-bold" /></div>' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">খাতা সেভ করুন</button>' +
+            '</form>';
+        } else if (em.type === 'orderCatItem') {
+          var oc = em.item;
+          inner = '<h3 class="text-base font-bold mb-3">অর্ডার আইটেম এডিট করুন</h3>' +
+            '<form data-action="submit-edit-modal" class="space-y-3">' +
+              '<input name="name" type="text" required value="' + esc(oc.name) + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<input name="price" type="text" inputmode="numeric" required value="' + esc(oc.price) + '" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data font-bold" />' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">সেভ করুন</button>' +
+            '</form>';
+        } else if (em.type === 'user') {
+          var eu = em.item;
+          inner = '<h3 class="text-base font-bold mb-3">ইউজার এডিট — ' + esc(eu.id) + '</h3>' +
+            '<form data-action="submit-edit-modal" class="space-y-2.5">' +
+              '<input name="name" type="text" required value="' + esc(eu.name) + '" placeholder="নাম *" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<input name="fatherName" type="text" value="' + esc(eu.fatherName || '') + '" placeholder="বাবার নাম" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<input name="phone" type="tel" value="' + esc(eu.phone || '') + '" placeholder="মোবাইল" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-data" />' +
+              '<input name="address" type="text" value="' + esc(eu.address || '') + '" placeholder="ঠিকানা" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<select name="role" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm font-bold">' +
+                ROLE_LIST.map(function (r) { return '<option value="' + r.code + '" ' + (r.code === eu.role ? 'selected' : '') + '>' + esc(r.labelBn) + '</option>'; }).join('') +
+              '</select>' +
+              '<input name="newPassword" type="password" placeholder="নতুন পাসওয়ার্ড (ঐচ্ছিক)" class="w-full px-3 py-2 rounded-xl border border-[#263a2f] bg-[#0e1712] text-sm" />' +
+              '<button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">আপডেট সেভ করুন</button>' +
+            '</form>';
+        }
+
+        return '<div class="fixed inset-0 z-[65] bg-slate-950/75 flex items-center justify-center p-4 no-print">' +
+          '<div class="bg-white dark:bg-[#121c17] border border-[#22342a] rounded-2xl w-full max-w-md max-h-[88vh] overflow-y-auto p-5 shadow-xl">' +
+            '<div class="flex justify-end mb-1"><button type="button" data-action="close-edit-modal" class="px-2 py-1 rounded-lg bg-[#1b2a22] text-xs cursor-pointer">বন্ধ</button></div>' +
+            inner +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderConfirmDeleteModal() {
+        var cd = state.confirmDelete;
+        if (!cd) return '';
+        return '<div class="fixed inset-0 z-[80] bg-slate-950/80 flex items-center justify-center p-4 no-print">' +
+          '<div class="bg-white dark:bg-[#121c17] border border-red-500/40 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">' +
+            '<h3 class="text-base font-bold text-red-400">আপনি কি নিশ্চিত?</h3>' +
+            '<p class="text-xs sm:text-sm text-slate-300"><strong>' + esc(cd.label) + '</strong> ডিলিট করলে এটি Firebase থেকে মুছে যাবে।</p>' +
+            '<div class="flex gap-2.5 justify-end">' +
+              '<button type="button" data-action="cancel-delete" class="px-4 py-2 rounded-xl border border-[#263a2f] text-xs font-bold cursor-pointer">না, থাক</button>' +
+              '<button type="button" data-action="confirm-delete" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">হ্যাঁ, ডিলিট করুন</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      /* ==================== MAIN RENDER ==================== */
+      function render() {
+        var root = document.getElementById('app');
+        if (!root) return;
+        document.documentElement.classList.toggle('dark', state.darkMode);
+
+        if (!state.bootstrapped) {
+          root.innerHTML = '<div class="min-h-screen flex items-center justify-center text-sm">Firebase Realtime Database সংযোগ যাচাই হচ্ছে...</div>';
+          return;
+        }
+        if (!state.sessionUser) {
+          root.innerHTML = renderAuthScreen();
+          return;
+        }
+
+        var user = state.sessionUser;
+        var products = getProductsList();
+        var customers = getCustomersList();
+        var productions = getProductionsList();
+        var sales = Object.values(state.salesMap || {}).filter(Boolean);
+        var dryOrders = getOrdersList('dry');
+        var bonOrders = getOrdersList('bon');
+
+        var effectiveTab = isTabAllowed(state.activeTab, user.role) ? state.activeTab : 'report';
+        var canManageUsers = user.role === 'HAW' || user.role === 'OWN';
+
+        var dayProds = productions.filter(function (p) { return p.date === state.currentDate; });
+        var totalProduced = dayProds.reduce(function (s, p) { return s + (Number(p.qty) || 0); }, 0);
+        var totalStock = products.reduce(function (s, p) { return s + (Number(p.stock) || 0); }, 0);
+        var sheetToday = getKhataSheet(state.currentDate);
+        var todayTotal = 0;
+        var todayJoma = 0;
+        Object.values(sheetToday.entries || {}).forEach(function (e) {
+          if (!e) return;
+          products.forEach(function (p) {
+            todayTotal += (Number(e.qty && e.qty[p.id]) || 0) * getSheetPrice(sheetToday, p);
+          });
+          todayJoma += Number(e.joma) || 0;
+        });
+        var todayDue = todayTotal - todayJoma;
+
+        var tabHtml = '';
+        if (effectiveTab === 'report') tabHtml = renderDailyReport(products, customers, productions, sales);
+        else if (effectiveTab === 'production') tabHtml = renderProduction(products, productions);
+        else if (effectiveTab === 'stock') tabHtml = renderStock(products);
+        else if (effectiveTab === 'sales') tabHtml = renderSalesKhata(products, customers);
+        else if (effectiveTab === 'users' && canManageUsers) tabHtml = renderUsersPanel();
+
+        var hideMainForPrint = Boolean(state.receiptData || state.printOpen);
+
+        root.innerHTML = '<div class="min-h-screen pb-12">' +
+          '<header class="sticky top-0 z-30 bg-white/95 dark:bg-[#101914]/95 backdrop-blur-sm border-b border-slate-200 dark:border-[#1e2e25] no-print">' +
+            '<div class="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">' +
+              '<div><div class="text-lg sm:text-xl font-bold leading-tight">Mayer Doa Bakery</div>' +
+                '<button type="button" data-action="open-profile" class="mt-0.5 text-xs sm:text-sm font-bold text-blue-500 hover:underline cursor-pointer font-data">' + esc(user.name) + ' - ' + esc(user.role) + ' (' + esc(user.id) + ')</button>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                (canManageUsers ? '<button type="button" data-action="switch-tab" data-tab="users" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ' + (effectiveTab === 'users' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-[#14201a] border-[#24372d]') + '">ইউজার ও রোল</button>' : '') +
+                '<button type="button" data-action="open-profile" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#24372d] bg-white dark:bg-[#14201a] text-xs font-bold cursor-pointer">প্রোফাইল</button>' +
+                '<button type="button" data-action="toggle-theme" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#24372d] bg-white dark:bg-[#14201a] text-xs font-bold cursor-pointer">' + (state.darkMode ? '☀️ লাইট' : '🌙 ডার্ক') + '</button>' +
+                '<button type="button" data-action="logout" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">লগআউট</button>' +
+              '</div>' +
+            '</div>' +
+          '</header>' +
+
+          '<main class="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 space-y-5 ' + (hideMainForPrint ? 'no-print' : '') + '">' +
+            '<div class="flex flex-wrap items-center justify-between gap-3 no-print">' +
+              '<div class="flex flex-wrap items-center gap-2.5">' +
+                '<div class="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17] p-1">' +
+                  '<button type="button" data-action="shift-date" data-delta="-1" class="px-2.5 py-1 rounded-lg hover:bg-[#1b2a22] text-sm font-bold cursor-pointer">‹</button>' +
+                  '<input type="date" data-action="pick-date" value="' + esc(state.currentDate) + '" class="px-2 py-1 bg-transparent text-xs sm:text-sm font-bold font-data outline-none cursor-pointer" />' +
+                  '<button type="button" data-action="shift-date" data-delta="1" class="px-2.5 py-1 rounded-lg hover:bg-[#1b2a22] text-sm font-bold cursor-pointer">›</button>' +
+                '</div>' +
+                '<span class="text-xs sm:text-sm font-medium text-slate-400">' + formatFullDateBn(state.currentDate) + '</span>' +
+              '</div>' +
+              '<button type="button" data-action="refresh" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17] text-xs font-semibold cursor-pointer">' + (state.loading ? 'লোড হচ্ছে...' : 'রিফ্রেশ') + '</button>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 no-print">' +
+              '<button type="button" data-action="switch-tab" data-tab="report" class="text-left rounded-2xl border p-4 cursor-pointer ' + (effectiveTab === 'report' ? 'border-blue-500 bg-blue-600/15' : 'border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17]') + '"><div class="text-sm font-bold mb-2">ডেইলি রিপোর্ট</div><div class="text-lg sm:text-xl font-bold font-data text-blue-500">' + formatTaka(todayTotal) + '</div><div class="text-xs text-slate-400 mt-1">জমা ' + formatTaka(todayJoma) + '</div></button>' +
+              '<button type="button" ' + (!isTabAllowed('production', user.role) ? 'disabled' : '') + ' data-action="switch-tab" data-tab="production" class="text-left rounded-2xl border p-4 cursor-pointer disabled:opacity-50 ' + (effectiveTab === 'production' ? 'border-blue-500 bg-blue-600/15' : 'border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17]') + '"><div class="text-sm font-bold mb-2">প্রোডাকশন</div><div class="text-lg sm:text-xl font-bold font-data">' + toBn(totalProduced) + ' পিস</div><div class="text-xs text-slate-400 mt-1">আজকের উৎপাদন এন্ট্রি</div></button>' +
+              '<button type="button" data-action="switch-tab" data-tab="stock" class="text-left rounded-2xl border p-4 cursor-pointer ' + (effectiveTab === 'stock' ? 'border-blue-500 bg-blue-600/15' : 'border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17]') + '"><div class="text-sm font-bold mb-2">স্টক</div><div class="text-lg sm:text-xl font-bold font-data">' + toBn(totalStock) + ' পিস</div><div class="text-xs text-slate-400 mt-1">মোট ' + toBn(products.length) + 'টি মাল</div></button>' +
+              '<button type="button" ' + (!isTabAllowed('sales', user.role) ? 'disabled' : '') + ' data-action="switch-tab" data-tab="sales" class="text-left rounded-2xl border p-4 cursor-pointer disabled:opacity-50 ' + (effectiveTab === 'sales' ? 'border-blue-500 bg-blue-600/15' : 'border-slate-200 dark:border-[#22342a] bg-white dark:bg-[#121c17]') + '"><div class="text-sm font-bold mb-2">সেলস ও ডেলিভারি</div><div class="text-lg sm:text-xl font-bold font-data">' + formatTaka(todayDue) + '</div><div class="text-xs text-slate-400 mt-1">খাতার হিসাব (বাকি)</div></button>' +
+            '</div>' +
+
+            '<div class="flex flex-wrap items-center gap-2.5 no-print">' +
+              '<button type="button" data-action="open-order-modal" data-cat="dry" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">শুকনা মালের অর্ডার' + (dryOrders.length > 0 ? ' <span class="px-1.5 py-0.5 rounded bg-blue-800 text-[11px] font-data">' + toBn(dryOrders.length) + '</span>' : '') + '</button>' +
+              '<button type="button" data-action="open-order-modal" data-cat="bon" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">বন রুটির অর্ডার' + (bonOrders.length > 0 ? ' <span class="px-1.5 py-0.5 rounded bg-blue-800 text-[11px] font-data">' + toBn(bonOrders.length) + '</span>' : '') + '</button>' +
+              '<button type="button" data-action="open-calc" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#24372d] bg-white dark:bg-[#121c17] text-xs font-bold cursor-pointer">ক্যালকুলেটর</button>' +
+              '<button type="button" data-action="open-price" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#24372d] bg-white dark:bg-[#121c17] text-xs font-bold cursor-pointer">মালের দাম সেট</button>' +
+              '<button type="button" data-action="open-print" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#24372d] bg-white dark:bg-[#121c17] text-xs font-bold cursor-pointer">PDF / প্রিন্ট</button>' +
+            '</div>' +
+
+            (state.error ? '<div class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400 no-print">' + esc(state.error) + '</div>' : '') +
+            tabHtml +
+          '</main>' +
+
+          renderCategoryOrderModal() +
+          renderReceiptModal() +
+          renderCalculatorModal() +
+          renderPriceModal(products) +
+          renderPrintReportModal(products, customers) +
+          renderProfileModal() +
+          renderGenericEditModal(products) +
+          renderConfirmDeleteModal() +
+          (state.toast ? '<div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-lg no-print">' + esc(state.toast) + '</div>' : '') +
+        '</div>';
+      }
+
+      /* ==================== EVENT DELEGATION ==================== */
+      var appEl = document.getElementById('app');
+
+      appEl.addEventListener('click', async function (ev) {
+        var btn = ev.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var id = btn.getAttribute('data-id') || '';
+        var cat = btn.getAttribute('data-cat') || '';
+
+        if (action === 'retry-boot') { loadBootstrap(); return; }
+        if (action === 'oauth-google') { handleOAuthPopup('google'); return; }
+        if (action === 'oauth-facebook') { handleOAuthPopup('facebook'); return; }
+        if (action === 'close-oauth-config') { state.showOAuthConfig = false; render(); return; }
+        if (action === 'auth-tab') { state.authMode = btn.getAttribute('data-tab') || 'login'; state.error = ''; render(); return; }
+        if (action === 'cancel-oauth-complete') { state.oauthPending = null; state.authMode = 'login'; render(); return; }
+        if (action === 'idcard-continue') {
+          var u = state.idCardUser;
+          state.idCardUser = null;
+          setSessionUser(u);
+          state.activeTab = u.role === 'EMP' ? 'production' : u.role === 'DLR' ? 'sales' : 'report';
+          await loadAllData();
+          return;
+        }
+        if (action === 'window-print') { window.print(); return; }
+        if (action === 'toggle-theme') { state.darkMode = !state.darkMode; render(); return; }
+        if (action === 'logout') { setSessionUser(null); state.activeTab = 'report'; loadBootstrap(); return; }
+        if (action === 'refresh') { loadAllData(); return; }
+        if (action === 'switch-tab') { state.activeTab = btn.getAttribute('data-tab') || 'report'; render(); return; }
+        if (action === 'shift-date') {
+          state.currentDate = shiftIsoDate(state.currentDate, Number(btn.getAttribute('data-delta')) || 0);
+          render();
+          return;
+        }
+        if (action === 'toggle-add-prod-in-prod') { state.showAddProdInProd = !state.showAddProdInProd; render(); return; }
+        if (action === 'toggle-add-stock') { state.showAddStockForm = !state.showAddStockForm; render(); return; }
+        if (action === 'toggle-add-cust') { state.showAddCust = !state.showAddCust; render(); return; }
+        if (action === 'toggle-add-user') { state.showAddUserForm = !state.showAddUserForm; render(); return; }
+
+        if (action === 'open-order-modal') {
+          state.orderModalCategory = cat;
+          state.editingOrder = null;
+          state.showAddOrderCatalog = false;
+          state.orderDraft = { date: state.currentDate, customerName: '', customerPhone: '', customerAddress: '', note: '', paidText: '', qtyMap: {}, priceMap: {} };
+          render();
+          return;
+        }
+        if (action === 'close-order-modal') { state.orderModalCategory = null; render(); return; }
+        if (action === 'toggle-add-order-cat') { state.showAddOrderCatalog = !state.showAddOrderCatalog; render(); return; }
+        if (action === 'cancel-edit-order') {
+          state.editingOrder = null;
+          state.orderDraft = { date: state.currentDate, customerName: '', customerPhone: '', customerAddress: '', note: '', paidText: '', qtyMap: {}, priceMap: {} };
+          render();
+          return;
+        }
+
+        if (action === 'open-calc') { state.calcOpen = true; render(); return; }
+        if (action === 'close-calc') { state.calcOpen = false; render(); return; }
+        if (action === 'calc-key') {
+          var k = btn.getAttribute('data-key') || '';
+          if (k === 'C') { state.calcExpr = ''; state.calcResult = '0'; }
+          else if (k === 'DEL') { state.calcExpr = state.calcExpr.slice(0, -1); }
+          else if (k === '=') {
+            var res = evalCalcSafe(state.calcExpr);
+            state.calcResult = res;
+            if (res !== 'ত্রুটি') state.calcExpr = res;
+          } else {
+            state.calcExpr += k;
+            var p = evalCalcSafe(state.calcExpr);
+            if (p !== 'ত্রুটি') state.calcResult = p;
+          }
+          render();
+          return;
+        }
+
+        if (action === 'open-price') { state.priceOpen = true; render(); return; }
+        if (action === 'close-price') { state.priceOpen = false; render(); return; }
+        if (action === 'open-print') { state.printOpen = true; render(); return; }
+        if (action === 'close-print') { state.printOpen = false; render(); return; }
+        if (action === 'open-profile') { state.profilePhotoDraft = ''; state.profileOpen = true; render(); return; }
+        if (action === 'close-profile') { state.profileOpen = false; render(); return; }
+        if (action === 'close-receipt') { state.receiptData = null; render(); return; }
+        if (action === 'close-edit-modal') { state.editModal = null; render(); return; }
+        if (action === 'cancel-delete') { state.confirmDelete = null; render(); return; }
+
+        if (action === 'confirm-delete' && state.confirmDelete) {
+          var fn = state.confirmDelete.action;
+          state.confirmDelete = null;
+          await fn();
+          return;
+        }
+
+        // Receipt Triggers
+        if (action === 'khata-receipt') {
+          var cust = state.customersMap[id];
+          if (!cust) return;
+          var sheet = getKhataSheet(state.currentDate);
+          var entry = (sheet.entries && sheet.entries[id]) || { qty: {}, joma: 0 };
+          var products = getProductsList();
+          var lines = [];
+          products.forEach(function (p) {
+            var q = Number(entry.qty && entry.qty[p.id]) || 0;
+            if (q > 0) {
+              var pr = getSheetPrice(sheet, p);
+              lines.push({ name: p.name, qty: q, unitPrice: pr, lineTotal: Math.round(q * pr) });
+            }
+          });
+          var tot = lines.reduce(function (s, l) { return s + l.lineTotal; }, 0);
+          var paid = Number(entry.joma) || 0;
+          state.receiptData = {
+            titleBn: 'সেলস ও ডেলিভারি রশিদ',
+            date: state.currentDate,
+            customerName: cust.name,
+            customerPhone: cust.phone || '',
+            customerAddress: cust.address || '',
+            items: lines,
+            totalAmount: tot,
+            paidAmount: paid,
+            dueAmount: tot - paid,
+          };
+          render();
+          return;
+        }
+
+        if (action === 'order-receipt') {
+          var ordMap = cat === 'dry' ? state.dryOrdersMap : state.bonOrdersMap;
+          var ord = ordMap && ordMap[id];
+          if (!ord) return;
+          state.receiptData = {
+            titleBn: cat === 'dry' ? 'শুকনা মালের রশিদ' : 'বন রুটির রশিদ',
+            date: ord.date,
+            customerName: ord.customerName,
+            customerPhone: ord.customerPhone || '',
+            customerAddress: ord.customerAddress || '',
+            note: ord.note || '',
+            items: ord.items || [],
+            totalAmount: ord.totalAmount || 0,
+            paidAmount: ord.paidAmount || 0,
+            dueAmount: ord.dueAmount || 0,
+          };
+          render();
+          return;
+        }
+
+        // Edit Modal Triggers
+        if (action === 'edit-product' && state.productsMap[id]) {
+          state.editModal = { type: 'product', item: state.productsMap[id] }; render(); return;
+        }
+        if (action === 'edit-production' && state.productionsMap[id]) {
+          state.editModal = { type: 'production', item: state.productionsMap[id] }; render(); return;
+        }
+        if (action === 'edit-customer' && state.customersMap[id]) {
+          state.editModal = { type: 'customer', item: state.customersMap[id] }; render(); return;
+        }
+        if (action === 'edit-khata-row' && state.customersMap[id]) {
+          var s = getKhataSheet(state.currentDate);
+          state.editModal = { type: 'khataRow', item: { customer: state.customersMap[id], entry: (s.entries && s.entries[id]) || { qty: {}, joma: 0 } } };
+          render();
+          return;
+        }
+        if (action === 'edit-order-cat-item') {
+          var cmap = cat === 'dry' ? state.dryCatalogMap : state.bonCatalogMap;
+          if (cmap && cmap[id]) { state.editModal = { type: 'orderCatItem', item: cmap[id] }; render(); }
+          return;
+        }
+        if (action === 'edit-order') {
+          var omap = cat === 'dry' ? state.dryOrdersMap : state.bonOrdersMap;
+          var targetOrd = omap && omap[id];
+          if (!targetOrd) return;
+          state.editingOrder = targetOrd;
+          var qMap = {};
+          var pMap = {};
+          var catalog = getCatalogList(cat);
+          (targetOrd.items || []).forEach(function (l) {
+            qMap[l.name] = String(l.qty);
+            var catItem = catalog.find(function (ci) { return ci.name === l.name; });
+            if (catItem && l.unitPrice !== catItem.price) pMap[catItem.id] = String(l.unitPrice);
+          });
+          state.orderDraft = {
+            date: targetOrd.date,
+            customerName: targetOrd.customerName,
+            customerPhone: targetOrd.customerPhone || '',
+            customerAddress: targetOrd.customerAddress || '',
+            note: targetOrd.note || '',
+            paidText: targetOrd.paidAmount ? String(targetOrd.paidAmount) : '',
+            qtyMap: qMap,
+            priceMap: pMap,
+          };
+          render();
+          return;
+        }
+        if (action === 'edit-user' && state.usersMap[id]) {
+          state.editModal = { type: 'user', item: Object.assign({}, state.usersMap[id], { id: id }) }; render(); return;
+        }
+
+        // Delete Confirm Triggers ("আপনি কি নিশ্চিত?")
+        if (action === 'delete-product' && state.productsMap[id]) {
+          var dp = state.productsMap[id];
+          state.confirmDelete = {
+            label: dp.name,
+            action: async function () {
+              await rtdb('products/' + id, 'DELETE');
+              showToast(dp.name + ' ডিলিট করা হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+        if (action === 'delete-production' && state.productionsMap[id]) {
+          var dpr = state.productionsMap[id];
+          state.confirmDelete = {
+            label: dpr.productName + ' (+' + toBn(dpr.qty) + ' পিস)',
+            action: async function () {
+              await rtdb('productions/' + id, 'DELETE');
+              var prod = state.productsMap[dpr.productId];
+              if (prod) {
+                await rtdb('products/' + dpr.productId, 'PATCH', {
+                  stock: Math.max(0, (Number(prod.stock) || 0) - (Number(dpr.qty) || 0)),
+                  updatedAt: new Date().toISOString(),
+                });
+              }
+              showToast('প্রোডাকশন এন্ট্রি ডিলিট হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+        if (action === 'delete-customer' && state.customersMap[id]) {
+          var dc = state.customersMap[id];
+          state.confirmDelete = {
+            label: 'কাস্টমার: ' + dc.name,
+            action: async function () {
+              await rtdb('customers/' + id, 'DELETE');
+              showToast(dc.name + ' ডিলিট হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+        if (action === 'delete-khata-row' && state.customersMap[id]) {
+          var dkc = state.customersMap[id];
+          state.confirmDelete = {
+            label: dkc.name + '-এর আজকের খাতার সব এন্ট্রি',
+            action: async function () {
+              var sheet = getKhataSheet(state.currentDate);
+              var prev = sheet.entries && sheet.entries[id];
+              if (prev && prev.qty) {
+                await Promise.all(Object.keys(prev.qty).map(function (pid) {
+                  var q = Number(prev.qty[pid]) || 0;
+                  var pr = state.productsMap[pid];
+                  if (q > 0 && pr) {
+                    return rtdb('products/' + pid, 'PATCH', { stock: (Number(pr.stock) || 0) + q });
+                  }
+                  return Promise.resolve();
+                }));
+              }
+              await rtdb('khata/' + state.currentDate + '/entries/' + id, 'DELETE');
+              showToast(dkc.name + '-এর আজকের খাতা ডিলিট হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+        if (action === 'delete-order-cat-item') {
+          var cmapD = cat === 'dry' ? state.dryCatalogMap : state.bonCatalogMap;
+          var itemD = cmapD && cmapD[id];
+          if (!itemD) return;
+          state.confirmDelete = {
+            label: 'আইটেম: ' + itemD.name,
+            action: async function () {
+              await rtdb(cat + '_catalog/' + id, 'DELETE');
+              showToast('আইটেম ডিলিট হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+        if (action === 'delete-order') {
+          var omapD = cat === 'dry' ? state.dryOrdersMap : state.bonOrdersMap;
+          var ordD = omapD && omapD[id];
+          if (!ordD) return;
+          state.confirmDelete = {
+            label: ordD.customerName + '-এর অর্ডার',
+            action: async function () {
+              await rtdb(cat + '_orders/' + id, 'DELETE');
+              showToast('অর্ডার ডিলিট হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+        if (action === 'delete-user' && state.usersMap[id]) {
+          var du = state.usersMap[id];
+          state.confirmDelete = {
+            label: 'ইউজার: ' + du.name + ' (' + id + ')',
+            action: async function () {
+              await rtdb('users/' + id, 'DELETE');
+              showToast('ইউজার ডিলিট হয়েছে');
+              await loadAllData();
+            },
+          };
+          render();
+          return;
+        }
+      });
+
+      /* ==================== FORM SUBMISSIONS ==================== */
+      appEl.addEventListener('submit', async function (ev) {
+        var form = ev.target;
+        var action = form.getAttribute('data-action');
+        if (!action) return;
+        ev.preventDefault();
+        state.error = '';
+
+        var fd = new FormData(form);
+        var val = function (k) { return String(fd.get(k) || '').trim(); };
+
+        try {
+          if (action === 'save-web-oauth') {
+            var apiKey = val('apiKey');
+            var authDomain = val('authDomain') || 'my-bakery-762ce.firebaseapp.com';
+            localStorage.setItem('mdb_fb_apikey', apiKey);
+            localStorage.setItem('mdb_fb_domain', authDomain);
+            state.firebaseWebApiKey = apiKey;
+            state.firebaseAuthDomain = authDomain;
+            await rtdb('settings/web_oauth', 'PUT', { apiKey: apiKey, authDomain: authDomain });
+            state.showOAuthConfig = false;
+            showToast('Firebase Web Auth সেভ হয়েছে! এখন Google বা Facebook বাটনে চাপ দিন।');
+            return;
+          }
+
+          if (action === 'login') {
+            var uidRaw = sanitizeKey(val('userId')).toUpperCase();
+            var pass = String(fd.get('password') || '');
+            var usersMap = (await rtdb('users')) || {};
+            state.usersMap = usersMap;
+            var foundKey = Object.keys(usersMap).find(function (k) {
+              return k.toUpperCase() === uidRaw || (usersMap[k] && String(usersMap[k].id).toUpperCase() === uidRaw);
+            });
+            if (!foundKey) { state.error = 'আইডি পাওয়া যায়নি।'; render(); return; }
+            var target = usersMap[foundKey];
+            var ok = await verifyPasswordClient(pass, target.passwordHash);
+            if (!ok) {
+              state.error = target.passwordHash && target.passwordHash.indexOf('sha256:') !== 0
+                ? 'এই আইডিটি সার্ভার থেকে তৈরি; নতুন আইডি খুলুন অথবা অ্যাডমিন থেকে পাসওয়ার্ড আপডেট করুন।'
+                : 'আইডি অথবা পাসওয়ার্ড ভুল হয়েছে।';
+              render();
+              return;
+            }
+            if (target.active === false) { state.error = 'এই অ্যাকাউন্টটি নিষ্ক্রিয়।'; render(); return; }
+            var loggedUser = Object.assign({}, target, { id: foundKey });
+            setSessionUser(loggedUser);
+            state.activeTab = loggedUser.role === 'EMP' ? 'production' : loggedUser.role === 'DLR' ? 'sales' : 'report';
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'register' || action === 'complete-oauth') {
+            var pass1 = String(fd.get('password') || '');
+            var pass2 = String(fd.get('confirmPassword') || '');
+            if (action === 'register' && (pass1.length < 4 || pass1 !== pass2)) {
+              state.error = 'কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন এবং দুইবার একই লিখুন।'; render(); return;
+            }
+            if (action === 'complete-oauth' && pass1 && (pass1.length < 4 || pass1 !== pass2)) {
+              state.error = 'পাসওয়ার্ড দিলে কমপক্ষে ৪ অক্ষরের হতে হবে ও মিলতে হবে।'; render(); return;
+            }
+            var uMap = (await rtdb('users')) || {};
+            var hasHaw = Object.values(uMap).some(function (u) { return u && u.role === 'HAW' && u.active !== false; });
+            var roleSel = hasHaw ? (val('role') || 'EMP') : 'HAW';
+            if (hasHaw && roleSel === 'HAW') roleSel = 'EMP';
+            var genId = generateNextRoleId(roleSel, uMap);
+            var pwHash = await hashPasswordClient(pass1 || randomHex(16));
+            var newUser = {
+              id: genId,
+              name: val('name'),
+              fatherName: val('fatherName'),
+              phone: val('phone'),
+              email: val('email'),
+              address: val('address'),
+              dob: val('dob'),
+              nidOrBirthCert: val('nidOrBirthCert'),
+              photoUrl: state.regPhotoUrl || '',
+              role: roleSel,
+              joinDate: val('joinDate') || getTodayIso(),
+              authProvider: state.oauthPending ? state.oauthPending.provider : 'id',
+              oauthSubjectId: state.oauthPending ? state.oauthPending.providerId : '',
+              passwordHash: pwHash,
+              active: true,
+              createdAt: new Date().toISOString(),
+            };
+            await rtdb('users/' + genId, 'PUT', newUser);
+            state.oauthPending = null;
+            state.needsFirstAdmin = false;
+            state.idCardUser = newUser;
+            render();
+            return;
+          }
+
+          if (action === 'add-custom-prod-entry') {
+            var cname = val('name');
+            var cprice = Math.max(0, parseNum(val('price')));
+            var cpieces = Math.max(0, Math.round(parseNum(val('pieces'))));
+            var cnote = val('batchNote');
+            var existingProd = getProductsList().find(function (x) { return x.name.trim().toLowerCase() === cname.toLowerCase(); });
+            var targetProd = existingProd;
+            if (!targetProd) {
+              var pid = 'p_' + Date.now() + '_' + randomHex(2);
+              targetProd = {
+                id: pid,
+                name: cname,
+                unit: 'পিস',
+                price: cprice,
+                stock: 0,
+                minStock: 20,
+                sortOrder: 50,
+                updatedAt: new Date().toISOString(),
+              };
+              await rtdb('products/' + pid, 'PUT', targetProd);
+            }
+            if (cpieces > 0) {
+              var prid = 'prod_' + Date.now() + '_' + randomHex(2);
+              await Promise.all([
+                rtdb('productions/' + prid, 'PUT', {
+                  id: prid,
+                  date: state.currentDate,
+                  productId: targetProd.id,
+                  productName: targetProd.name,
+                  qty: cpieces,
+                  batchNote: cnote,
+                  createdById: state.sessionUser.id,
+                  createdByName: state.sessionUser.name,
+                  createdByRole: state.sessionUser.role,
+                  createdAt: new Date().toISOString(),
+                }),
+                rtdb('products/' + targetProd.id, 'PATCH', {
+                  stock: (Number(targetProd.stock) || 0) + cpieces,
+                  updatedAt: new Date().toISOString(),
+                }),
+              ]);
+            }
+            state.showAddProdInProd = false;
+            showToast(cname + ' সেভ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'add-production') {
+            var prodId = val('productId');
+            var pObj = state.productsMap[prodId];
+            var qty = Math.max(0, Math.round(parseNum(val('qty'))));
+            if (!pObj || qty <= 0) { state.error = 'সঠিক মাল ও পিস সংখ্যা লিখুন।'; render(); return; }
+            var eid = 'prod_' + Date.now() + '_' + randomHex(2);
+            await Promise.all([
+              rtdb('productions/' + eid, 'PUT', {
+                id: eid,
+                date: state.currentDate,
+                productId: pObj.id,
+                productName: pObj.name,
+                qty: qty,
+                batchNote: val('batchNote'),
+                createdById: state.sessionUser.id,
+                createdByName: state.sessionUser.name,
+                createdByRole: state.sessionUser.role,
+                createdAt: new Date().toISOString(),
+              }),
+              rtdb('products/' + pObj.id, 'PATCH', {
+                stock: (Number(pObj.stock) || 0) + qty,
+                updatedAt: new Date().toISOString(),
+              }),
+            ]);
+            showToast(pObj.name + ' +' + toBn(qty) + ' পিস যোগ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'add-product') {
+            var npName = val('name');
+            var npPrice = Math.max(0, parseNum(val('price')));
+            var npStock = Math.max(0, Math.round(parseNum(val('stock'))));
+            var npId = 'p_' + Date.now() + '_' + randomHex(2);
+            await rtdb('products/' + npId, 'PUT', {
+              id: npId,
+              name: npName,
+              unit: 'পিস',
+              price: npPrice,
+              stock: npStock,
+              minStock: 20,
+              sortOrder: 50,
+              updatedAt: new Date().toISOString(),
+            });
+            state.showAddStockForm = false;
+            showToast(npName + ' যোগ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'save-price-row') {
+            var spId = form.getAttribute('data-id');
+            var spName = val('name');
+            var spPrice = Math.max(0, parseNum(val('price')));
+            await Promise.all([
+              rtdb('products/' + spId, 'PATCH', { name: spName, price: spPrice, updatedAt: new Date().toISOString() }),
+              rtdb('khata/' + state.currentDate + '/prices/' + spId, 'PUT', spPrice),
+            ]);
+            showToast(spName + '-এর দাম ' + formatTaka(spPrice) + ' সেভ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'add-customer') {
+            var cid = 'c_' + Date.now() + '_' + randomHex(2);
+            await rtdb('customers/' + cid, 'PUT', {
+              id: cid,
+              name: val('name'),
+              phone: val('phone'),
+              address: val('address'),
+              openingDue: 0,
+              createdAt: new Date().toISOString(),
+            });
+            state.showAddCust = false;
+            showToast('কাস্টমার যোগ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'add-order-cat-item') {
+            var oCat = state.orderModalCategory;
+            var oiId = oCat + '_' + Date.now() + '_' + randomHex(2);
+            await rtdb(oCat + '_catalog/' + oiId, 'PUT', {
+              id: oiId,
+              category: oCat,
+              name: val('name'),
+              price: Math.max(0, parseNum(val('price'))),
+              sortOrder: 50,
+              createdAt: new Date().toISOString(),
+            });
+            state.showAddOrderCatalog = false;
+            showToast('নতুন অর্ডার আইটেম যোগ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'save-category-order') {
+            var oType = state.orderModalCategory;
+            var d = state.orderDraft;
+            var catalog = getCatalogList(oType);
+            var lines = [];
+            catalog.forEach(function (ci) {
+              var q = Math.max(0, Math.round(parseNum(d.qtyMap[ci.name] || '')));
+              var pr = d.priceMap[ci.id] !== undefined ? parseNum(d.priceMap[ci.id]) : Number(ci.price) || 0;
+              if (q > 0) lines.push({ name: ci.name, qty: q, unitPrice: pr, lineTotal: Math.round(q * pr) });
+            });
+            if (!d.customerName.trim() || lines.length === 0) {
+              state.error = 'কাস্টমারের নাম এবং অন্তত ১টি মালের পিস দিন।';
+              render();
+              return;
+            }
+            var tPieces = lines.reduce(function (s, l) { return s + l.qty; }, 0);
+            var tAmt = lines.reduce(function (s, l) { return s + l.lineTotal; }, 0);
+            var pAmt = Math.max(0, Math.round(parseNum(d.paidText)));
+            var ordId = state.editingOrder ? state.editingOrder.id : oType + 'ord_' + Date.now() + '_' + randomHex(2);
+            var ordObj = {
+              id: ordId,
+              orderType: oType,
+              date: d.date || state.currentDate,
+              customerName: d.customerName.trim(),
+              customerPhone: d.customerPhone.trim(),
+              customerAddress: d.customerAddress.trim(),
+              note: d.note.trim(),
+              items: lines,
+              totalPieces: tPieces,
+              totalAmount: tAmt,
+              paidAmount: pAmt,
+              dueAmount: tAmt - pAmt,
+              createdByName: state.sessionUser.name,
+              createdAt: state.editingOrder ? state.editingOrder.createdAt : new Date().toISOString(),
+            };
+            await rtdb(oType + '_orders/' + ordId, 'PUT', ordObj);
+            state.editingOrder = null;
+            state.orderDraft = { date: state.currentDate, customerName: '', customerPhone: '', customerAddress: '', note: '', paidText: '', qtyMap: {}, priceMap: {} };
+            showToast('অর্ডার সেভ হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'admin-create-user') {
+            var pA = String(fd.get('password') || '');
+            var pB = String(fd.get('confirmPassword') || '');
+            if (pA.length < 4 || pA !== pB) { state.error = 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষর ও মিলতে হবে।'; render(); return; }
+            var rCode = val('role') || 'EMP';
+            var uId = generateNextRoleId(rCode, state.usersMap);
+            var newU = {
+              id: uId,
+              name: val('name'),
+              fatherName: val('fatherName'),
+              phone: val('phone'),
+              email: val('email'),
+              address: val('address'),
+              dob: val('dob'),
+              nidOrBirthCert: val('nidOrBirthCert'),
+              photoUrl: state.userPhotoDraft || '',
+              role: rCode,
+              joinDate: val('joinDate') || getTodayIso(),
+              authProvider: 'id',
+              passwordHash: await hashPasswordClient(pA),
+              active: true,
+              createdAt: new Date().toISOString(),
+            };
+            await rtdb('users/' + uId, 'PUT', newU);
+            state.showAddUserForm = false;
+            state.userPhotoDraft = '';
+            showToast('নতুন আইডি ' + uId + ' তৈরি হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'save-profile') {
+            var me = state.sessionUser;
+            var patch = {
+              fatherName: val('fatherName'),
+              phone: val('phone'),
+              email: val('email'),
+              address: val('address'),
+            };
+            if (me.role === 'HAW' && val('name')) patch.name = val('name');
+            if (state.profilePhotoDraft) patch.photoUrl = state.profilePhotoDraft;
+            var npw = String(fd.get('newPassword') || '');
+            if (npw.length >= 4) patch.passwordHash = await hashPasswordClient(npw);
+            await rtdb('users/' + me.id, 'PATCH', patch);
+            setSessionUser(Object.assign({}, me, patch));
+            state.profileOpen = false;
+            showToast('প্রোফাইল আপডেট হয়েছে');
+            await loadAllData();
+            return;
+          }
+
+          if (action === 'submit-edit-modal' && state.editModal) {
+            var em = state.editModal;
+            if (em.type === 'product') {
+              await rtdb('products/' + em.item.id, 'PATCH', {
+                name: val('name'),
+                price: Math.max(0, parseNum(val('price'))),
+                stock: Math.max(0, Math.round(parseNum(val('stock')))),
+                minStock: Math.max(0, Math.round(parseNum(val('minStock')) || 20)),
+                updatedAt: new Date().toISOString(),
+              });
+            } else if (em.type === 'production') {
+              var oldPr = em.item;
+              var nPid = val('productId');
+              var nQty = Math.max(1, Math.round(parseNum(val('qty'))));
+              var nProd = state.productsMap[nPid];
+              if (oldPr.productId === nPid) {
+                var diff = nQty - (Number(oldPr.qty) || 0);
+                if (nProd && diff !== 0) {
+                  await rtdb('products/' + nPid, 'PATCH', { stock: Math.max(0, (Number(nProd.stock) || 0) + diff) });
+                }
+              } else {
+                var oldP = state.productsMap[oldPr.productId];
+                if (oldP) await rtdb('products/' + oldPr.productId, 'PATCH', { stock: Math.max(0, (Number(oldP.stock) || 0) - (Number(oldPr.qty) || 0)) });
+                if (nProd) await rtdb('products/' + nPid, 'PATCH', { stock: (Number(nProd.stock) || 0) + nQty });
+              }
+              await rtdb('productions/' + oldPr.id, 'PATCH', {
+                productId: nPid,
+                productName: nProd ? nProd.name : oldPr.productName,
+                qty: nQty,
+                date: val('date'),
+                batchNote: val('batchNote'),
+              });
+            } else if (em.type === 'customer') {
+              await rtdb('customers/' + em.item.id, 'PATCH', { name: val('name'), phone: val('phone'), address: val('address') });
+            } else if (em.type === 'khataRow') {
+              var kcId = em.item.customer.id;
+              var prods = getProductsList();
+              var sheet = getKhataSheet(state.currentDate);
+              var prevE = (sheet.entries && sheet.entries[kcId]) || { qty: {}, joma: 0 };
+              var cleanQty = {};
+              var prices = Object.assign({}, sheet.prices || {});
+              for (var idx = 0; idx < prods.length; idx++) {
+                var xp = prods[idx];
+                var qv = Math.max(0, Math.round(parseNum(fd.get('qty_' + xp.id))));
+                if (qv > 0) {
+                  cleanQty[xp.id] = qv;
+                  if (prices[xp.id] === undefined) prices[xp.id] = Number(xp.price) || 0;
+                }
+                var prevQ = Number(prevE.qty && prevE.qty[xp.id]) || 0;
+                if (qv !== prevQ) {
+                  await rtdb('products/' + xp.id, 'PATCH', { stock: Math.max(0, (Number(xp.stock) || 0) - (qv - prevQ)) });
+                }
+              }
+              var jVal = Math.max(0, Math.round(parseNum(fd.get('joma'))));
+              await rtdb('khata/' + state.currentDate + '/prices', 'PUT', prices);
+              await rtdb('khata/' + state.currentDate + '/entries/' + kcId, 'PUT', {
+                qty: cleanQty,
+                joma: jVal,
+                updatedAt: new Date().toISOString(),
+                updatedBy: state.sessionUser.name,
+              });
+            } else if (em.type === 'orderCatItem') {
+              await rtdb(em.item.category + '_catalog/' + em.item.id, 'PATCH', {
+                name: val('name'),
+                price: Math.max(0, parseNum(val('price'))),
+              });
+            } else if (em.type === 'user') {
+              var uPatch = {
+                name: val('name'),
+                fatherName: val('fatherName'),
+                phone: val('phone'),
+                address: val('address'),
+                role: val('role'),
+              };
+              var upw = String(fd.get('newPassword') || '');
+              if (upw.length >= 4) uPatch.passwordHash = await hashPasswordClient(upw);
+              await rtdb('users/' + em.item.id, 'PATCH', uPatch);
+            }
+            state.editModal = null;
+            showToast('তথ্য আপডেট হয়েছে');
+            await loadAllData();
+          }
+        } catch (err) {
+          state.error = err && err.message ? err.message : 'কাজটি সম্পন্ন করা যায়নি';
+          render();
+        }
+      });
+
+      /* ==================== INPUT, CHANGE & BLUR HANDLERS ==================== */
+      appEl.addEventListener('input', function (ev) {
+        var t = ev.target;
+        if (t.getAttribute('data-action') === 'search-cust') {
+          state.searchCustomer = t.value;
+          var pos = t.selectionStart;
+          render();
+          var again = document.querySelector('[data-action="search-cust"]');
+          if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+          return;
+        }
+        var oField = t.getAttribute('data-order-field');
+        if (oField) {
+          state.orderDraft[oField] = t.value;
+          return;
+        }
+        var qName = t.getAttribute('data-order-qty-name');
+        if (qName) {
+          state.orderDraft.qtyMap[qName] = t.value;
+          return;
+        }
+        var pId = t.getAttribute('data-order-price-id');
+        if (pId) {
+          state.orderDraft.priceMap[pId] = t.value;
+        }
+      });
+
+      appEl.addEventListener('change', async function (ev) {
+        var t = ev.target;
+        if (t.getAttribute('data-action') === 'pick-date' && t.value) {
+          state.currentDate = t.value;
+          render();
+          return;
+        }
+        var photoTarget = t.getAttribute('data-photo-target');
+        if (photoTarget && t.files && t.files[0]) {
+          try {
+            var compressed = await compressPhotoFile(t.files[0]);
+            if (photoTarget === 'reg') state.regPhotoUrl = compressed;
+            else if (photoTarget === 'admin-user') state.userPhotoDraft = compressed;
+            else if (photoTarget === 'profile') state.profilePhotoDraft = compressed;
+            render();
+          } catch (err) {
+            state.error = err && err.message ? err.message : 'ছবি আপলোড ব্যর্থ';
+            render();
+          }
+          return;
+        }
+        // Recalculate totals live when order inputs blur/change
+        if (t.hasAttribute('data-order-qty-name') || t.hasAttribute('data-order-price-id') || t.getAttribute('data-order-field') === 'paidText') {
+          render();
+        }
+      });
+
+      // Khata cell auto-save on blur
+      appEl.addEventListener('blur', async function (ev) {
+        var t = ev.target;
+        var kCustQty = t.getAttribute('data-khata-qty');
+        var kProdId = t.getAttribute('data-prod-id');
+        var kCustJoma = t.getAttribute('data-khata-joma');
+        if (!kCustQty && !kCustJoma) return;
+
+        try {
+          var date = state.currentDate;
+          var sheet = getKhataSheet(date);
+          var custId = kCustQty || kCustJoma;
+          var prevEntry = (sheet.entries && sheet.entries[custId]) || { qty: {}, joma: 0 };
+          var nextQty = Object.assign({}, prevEntry.qty || {});
+          var nextJoma = Number(prevEntry.joma) || 0;
+          var prices = Object.assign({}, sheet.prices || {});
+
+          if (kCustQty && kProdId) {
+            var prod = state.productsMap[kProdId];
+            if (!prod) return;
+            var newQ = Math.max(0, Math.round(parseNum(t.value)));
+            var oldQ = Number(nextQty[kProdId]) || 0;
+            if (newQ === oldQ) return;
+            if (newQ > 0) nextQty[kProdId] = newQ; else delete nextQty[kProdId];
+            if (prices[kProdId] === undefined) prices[kProdId] = Number(prod.price) || 0;
+            await rtdb('products/' + kProdId, 'PATCH', { stock: Math.max(0, (Number(prod.stock) || 0) - (newQ - oldQ)) });
+          } else if (kCustJoma) {
+            var newJ = Math.max(0, Math.round(parseNum(t.value)));
+            if (newJ === nextJoma) return;
+            nextJoma = newJ;
+          }
+
+          await rtdb('khata/' + date + '/prices', 'PUT', prices);
+          await rtdb('khata/' + date + '/entries/' + custId, 'PUT', {
+            qty: nextQty,
+            joma: nextJoma,
+            updatedAt: new Date().toISOString(),
+            updatedBy: state.sessionUser.name,
+          });
+          showToast('Firebase-এ সেভ হয়েছে');
+          await loadAllData();
+        } catch (err) {
+          state.error = err && err.message ? err.message : 'খাতা সেভ ব্যর্থ';
+          render();
+        }
+      }, true);
+
+      /* ==================== INIT ==================== */
+      loadBootstrap().then(function () {
+        if (state.sessionUser) {
+          loadAllData();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
